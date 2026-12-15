@@ -471,9 +471,9 @@ const QDIFF={vote4:1,secret:1,rights:1,sep:1,voteage:1,contract:1,pension:1,brib
 const QREW={1:{civic:.5,intel:2},2:{civic:1,intel:3},3:{civic:1.5,intel:4,fame:1}};
 function quizReward(k){const d=QDIFF[k]||2;S.qstreak=(S.qstreak||0)+1;const r=Object.assign({},QREW[d]);
   const sb=Math.min(4,S.qstreak-1);if(sb>0){r.intel+=Math.ceil(sb/2)}
-  const perfect=S.qc===S.qt&&S.qt>=3;if(perfect){for(const k2 in r)if(k2!=='civic')r[k2]=Math.round(r[k2]*1.5)}
+  const perfect=S.qc===S.qt&&S.qt>=3;if(perfect){for(const k2 in r)if(k2!=='civic')r[k2]=Math.round(r[k2]*1.5);r.civic+=.25}
   for(const k2 in r){const t=k2==='fame'?S:S.st,b=t[k2];t[k2]=Math.min(100,b+r[k2]);const dlt=Math.round(t[k2])-Math.round(b);if(dlt)PEND.push([k2,dlt])}
-  return`<span class="qbonus">${'★'.repeat(d)} 난이도 보상 · 시민의식 기본 +${r.civic}${sb>0?` · 🔥 ${S.qstreak}연속 정답 지능 보너스`:''}${perfect?' · 👑 전부 정답 가중 ×1.5 (시민의식 제외)':''}</span>`}
+  return`<span class="qbonus">${'★'.repeat(d)} 난이도 보상 · 시민의식 보상 +${r.civic}${sb>0?` · 🔥 ${S.qstreak}연속 정답 지능 보너스`:''}${perfect?' · 👑 전부 정답 보너스 (지능·명성 ×1.5, 시민의식 +0.25)':''}</span>`}
 const NEWS={court:'오늘의 뉴스: 헌법재판소 결정',referendum:'오늘의 뉴스: 개헌 논의',press:'오늘의 뉴스: 언론 자유',social:'오늘의 뉴스: 교육 격차'};
 
 function quizTitle(t){if(t&&t.startsWith('고입 모의고사'))return t;if(t&&t.startsWith('오늘의 뉴스'))return'오늘의 뉴스 퀴즈';return'시민 퀴즈'}
@@ -2192,7 +2192,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#glm').classList
 
 /* ================= 의견 보내기 ================= */
 const VERSION='V1.2';
-const GAME_VERSION='V1.4.16';
+const GAME_VERSION='V1.4.17';
 const FEEDBACK_EMAIL='';   // 받을 이메일 주소를 넣으면 ‘메일로 보내기’ 버튼이 생겨요
 const FEEDBACK_FORM='';    // 구글 설문지 등 주소를 넣으면 ‘설문지 열기’ 버튼이 생겨요
 const FEEDBACK_ENDPOINT='https://script.google.com/macros/s/AKfycbw1KmJA9uoX-T3yI9omrEjOrO_JyrUO-Z3XyVZgK1cl4iIN7TOP61wpO1ULG7-hPw/exec';   // ← 구글 Apps Script 웹 앱 주소(https://script.google.com/macros/s/.../exec)를 따옴표 안에 붙여 넣으세요
