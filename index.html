@@ -468,12 +468,12 @@ const QUIZ={
   hearing:{q:'국무총리나 장관 후보자의 자질을 국회가 검증하는 절차는?',o:['국정감사','인사청문회','국민투표','탄핵심판'],a:1,e:'인사청문회에서 국회의원들이 후보자의 능력과 도덕성을 질문하고 검증해요. 국무총리는 국회 동의가 있어야 임명할 수 있습니다.'},
 };
 const QDIFF={vote4:1,secret:1,rights:1,sep:1,voteage:1,contract:1,pension:1,bribe:1,petition:2,duty:2,minwage:2,jeonse:2,assembly:2,president:2,court:2,local:2,press:2,social:2,referendum:3,veto:3,hearing:3};
-const QREW={1:{civic:3,intel:2},2:{civic:4,intel:3},3:{civic:6,intel:4,fame:1}};
+const QREW={1:{civic:.5,intel:2},2:{civic:1,intel:3},3:{civic:1.5,intel:4,fame:1}};
 function quizReward(k){const d=QDIFF[k]||2;S.qstreak=(S.qstreak||0)+1;const r=Object.assign({},QREW[d]);
-  const sb=Math.min(4,S.qstreak-1);if(sb>0){r.civic+=sb;r.intel+=Math.ceil(sb/2)}
-  const perfect=S.qc===S.qt&&S.qt>=3;if(perfect){for(const k2 in r)r[k2]=Math.round(r[k2]*1.5)}
+  const sb=Math.min(4,S.qstreak-1);if(sb>0){r.intel+=Math.ceil(sb/2)}
+  const perfect=S.qc===S.qt&&S.qt>=3;if(perfect){for(const k2 in r)if(k2!=='civic')r[k2]=Math.round(r[k2]*1.5)}
   for(const k2 in r){const t=k2==='fame'?S:S.st,b=t[k2];t[k2]=Math.min(100,b+r[k2]);const dlt=Math.round(t[k2])-Math.round(b);if(dlt)PEND.push([k2,dlt])}
-  return`<span class="qbonus">${'★'.repeat(d)} 난이도 보상${sb>0?` · 🔥 ${S.qstreak}연속 정답 보너스`:''}${perfect?' · 👑 전부 정답 가중 ×1.5':''}</span>`}
+  return`<span class="qbonus">${'★'.repeat(d)} 난이도 보상 · 시민의식 기본 +${r.civic}${sb>0?` · 🔥 ${S.qstreak}연속 정답 지능 보너스`:''}${perfect?' · 👑 전부 정답 가중 ×1.5 (시민의식 제외)':''}</span>`}
 const NEWS={court:'오늘의 뉴스: 헌법재판소 결정',referendum:'오늘의 뉴스: 개헌 논의',press:'오늘의 뉴스: 언론 자유',social:'오늘의 뉴스: 교육 격차'};
 
 function quizTitle(t){if(t&&t.startsWith('고입 모의고사'))return t;if(t&&t.startsWith('오늘의 뉴스'))return'오늘의 뉴스 퀴즈';return'시민 퀴즈'}
@@ -491,7 +491,7 @@ E.clsPledge={icon:'📣',tag:'반장 선거',title:'나의 공약은?',text:'좋
 function clsRes(p,kind){if(ch(Math.min(.9,p))){S.flags.classPres=true;fx({fame:3,network:3,happy:5,social:2});lg('중학교 1학년 반장 당선',1);
     if(kind==='fake'){fx({civic:2,social:-3});return'당선! 그런데 숙제와 시간표는 반장이 정할 수 있는 일이 아니었다. 실망한 친구들의 눈빛… <b>지킬 수 없는 공약은 결국 신뢰를 잃게 한다</b>는 걸 배웠다.'}
     return'당선! 과반의 표를 얻었다. 약속한 공약을 하나씩 지켜 나가자 친구들의 신뢰가 쌓였다.'}
-  fx({civic:3,happy:-2});lg('반장 선거 낙선');return'아쉽게 낙선했다. 그래도 당선된 친구에게 먼저 축하를 건넸다. <b>결과에 승복하는 것</b>도 민주주의의 중요한 태도다.'}
+  fx({civic:1,happy:-2});lg('반장 선거 낙선');return'아쉽게 낙선했다. 그래도 당선된 친구에게 먼저 축하를 건넸다. <b>결과에 승복하는 것</b>도 민주주의의 중요한 태도다.'}
 
 E.stuCamp={icon:'🎤',tag:'학생회장 선거',title:'선거운동 방법 정하기',text:'선거운동 기간은 일주일. 전교생의 마음을 얻을 방법을 골라야 한다.',choices:[
   {t:'📋 전교생 설문조사로 공약 만들기',fn:()=>stuRes(.33+S.st.intel/300+S.st.civic/250)},
@@ -532,7 +532,7 @@ function resignFor(k){const out=[];
   if(k==='gov'&&S.minister){out.push('장관직');S.minister=false}
   if((S.pol===2&&S.flags.exMP)||(S.pol===3&&S.flags.exGov)){S.peakPol=Math.max(S.peakPol||0,S.pol);S.pol=0;S.minister=false}if(out.length)lg(`${ELEC[k].seat} 출마를 위해 ${out.join(', ')} 사퇴`,1);
   return out.length?`<span class="note">💡 겸직 금지: 출마를 위해 ${out.join(', ')}을(를) 내려놓았다. 공무원·교사는 출마 전에 사직해야 하고, 국회의원과 시·도지사는 서로 겸할 수 없어요. 시·도지사가 국회의원이나 대통령 선거에 나가려면 미리 물러나야 해요.</span>`:''}
-function startElec(k,paid){const c=ELEC[k];S.lastElec[k]=S.age;if(paid)S.money-=c.dep;EL={k,bonus:0,bribe:false,paid,dep:c.dep};const rs=resignFor(k);
+function startElec(k,paid){const c=ELEC[k];if(working())S.flags.lastCivilJob47={...S.job,xp:S.xp};S.lastElec[k]=S.age;if(paid)S.money-=c.dep;EL={k,bonus:0,bribe:false,paid,dep:c.dep};const rs=resignFor(k);
   const chain=[];EL.party=S.flags.party||null;if(k==='pres'&&EL.party)chain.push(E.primary);else if(!EL.party){if(k==='pres')S.flags.presTry=(S.flags.presTry||0)+1;chain.push(independent14(k));}chain.push(pledgeEv(k),stratEv(),E.result);
   return{t:`${c.seat} ${EL.party?EL.party+' 소속':'무소속'} 후보로 도전한다. 이제 선거 준비를 시작한다.${rs}`,chain}}
 E.primary={el:1,icon:'🎙️',tag:'당내 경선',title:'대통령 후보 당내 경선',text:'본선에 나가려면 먼저 당의 후보가 되어야 한다. 경선 결과는 당원 투표와 국민 여론조사를 합쳐 결정된다.',choices:[
@@ -616,7 +616,7 @@ function elecResult(){const k=EL.k,c=ELEC[k];
   const {my,opp,win}=countElectionVotes(p);
   const html=voteBars(my,opp);
   if(win){if(S.flags.exGov&&c.pol<3){S.pol=c.pol;S.flags.exGov=false}else S.pol=Math.max(S.pol,c.pol);if(k==='gov'){S.pol=3;S.govTerms=1;S.flags.exGov=false;S.minister=false;S.flags.exMP=true};fx({fame:c.pol===4?20:c.pol===2?10:6,network:6,happy:10});lg(`${c.seat} 당선 (득표율 ${my}%)`,1);
-    if(k==='assembly'){S.flags.exMP=false;S.terms=(S.terms||0)+1}
+    if(k==='local'){S.flags.exMP=false;S.flags.exGov=false}if(k==='assembly'){S.flags.exGov=false;S.flags.exMP=false;S.terms=(S.terms||0)+1}
     if(k==='pres'){S.presAge=S.age;S.flags.presWin=true;S.flags.presVote=my;return{t:`<b>당선 확실!</b> 캠프 사무실이 환호성으로 뒤덮였다. 대한민국의 새 대통령으로 ${N('이')} 선출되었다.`,html}}
     return{t:`<b>당선!</b> ${c.seat} 배지를 달았다. 이제 유권자에게 한 약속을 지킬 차례다.`,html,chain:[qz(c.q)]}}
   if(!EL.paid)fx({network:-2});
@@ -624,9 +624,9 @@ function elecResult(){const k=EL.k,c=ELEC[k];
   return{t:`아쉽게 낙선했다. 득표율이 15%를 넘어 기탁금은 모두 돌려받았다. 이번에 얻은 표는 다음 도전의 밑거름이 될 것이다.`,html,chain:[qz(c.q)]}}
 
 /* ================= 진로·취업 ================= */
-function tryJob(tr,p){p+=(S.flags.prep||0)*.05;if(ch(Math.min(.95,p))){S.job={track:tr,lv:0};stopPT();if(tr==='law')beginCourse('law',S.age);else noteWork();S.xp=0;S.flags.prep=0;
-    if(tr==='startup')fx({money:-500});fx({happy:6});lg(`${JOBS[tr].titles[0]}(으)로 ${tr==='law'?'학업':'사회생활'} 시작`,1);
-    return{corp:'최종 합격! 사원증을 목에 걸고 첫 출근을 했다.',public:'공무원 시험 합격! 국민을 위해 일하는 공직자가 되었다.',law:'로스쿨 합격! 3년 뒤 변호사시험이 기다리고 있다.',politics:'국회의원 의원실에 보좌진으로 채용되었다. 여의도에서의 첫날, 국회의사당의 둥근 지붕이 눈앞에 있었다.',ngo:'시민단체의 간사로 일하게 되었다. 월급은 적지만 세상을 바꾸는 일에 함께한다는 자부심이 있다.',startup:'모아 둔 돈과 친구 두 명과 함께 작은 사무실을 얻었다. 창업의 첫날이다.',teacher:'임용시험 합격! 첫 담임 반 아이들의 이름을 밤새 외웠다.',creator:'첫 영상을 올렸다. 조회수는 37회. 그래도 시작이 반이다.',farmer:'시골로 내려가 작은 밭을 일구기 시작했다.',sme:'중소기업에 입사했다. 작은 회사라 이것저것 다 해야 하지만 배우는 게 많다.'}[tr]}
+function tryJob(tr,p){p+=(S.flags.prep||0)*.05;if(ch(Math.min(.95,p))){S.job={track:tr,lv:careerLevel1414(tr)};stopPT();if(tr==='law')beginCourse('law',S.age);else noteWork();startJob1414();S.xp=careerXP1414(S.job.lv);S.flags.prep=0;
+    if(tr==='startup')fx({money:-500});fx({happy:6});lg(`${JOBS[tr].titles[S.job.lv]}(으)로 ${tr==='law'?'학업':'사회생활'} 시작`,1);
+    if(S.job.lv>0)return JOBS[tr].titles[S.job.lv]+' 경력직으로 채용되었다.';return{corp:'최종 합격! 사원증을 목에 걸고 첫 출근을 했다.',public:'공무원 시험 합격! 국민을 위해 일하는 공직자가 되었다.',law:'로스쿨 합격! 3년 뒤 변호사시험이 기다리고 있다.',politics:'국회의원 의원실에 보좌진으로 채용되었다. 여의도에서의 첫날, 국회의사당의 둥근 지붕이 눈앞에 있었다.',ngo:'시민단체의 간사로 일하게 되었다. 월급은 적지만 세상을 바꾸는 일에 함께한다는 자부심이 있다.',startup:'모아 둔 돈과 친구 두 명과 함께 작은 사무실을 얻었다. 창업의 첫날이다.',teacher:'임용시험 합격! 첫 담임 반 아이들의 이름을 밤새 외웠다.',creator:'첫 영상을 올렸다. 조회수는 37회. 그래도 시작이 반이다.',farmer:'시골로 내려가 작은 밭을 일구기 시작했다.',sme:'중소기업에 입사했다. 작은 회사라 이것저것 다 해야 하지만 배우는 게 많다.'}[tr]}
   S.flags.failedAt=S.age;fx({happy:-5});lg(`${JOBS[tr].name} 도전 실패`);
   return'아쉽게 떨어졌다. 대한민국 청년이 졸업 후 첫 일자리를 얻기까지 평균 11.3개월이 걸린다고 한다(2025). <b>‘구직 활동’에 시간을 쓰면 다음 도전의 합격 확률이 올라간다.</b>'}
 /* 수능 점수(지능 ± 컨디션)의 분포는 실제 진행 속도로 무작위 플레이한 100개 인생의 18세 지능으로 측정 */
@@ -669,7 +669,7 @@ const SCRIPT=[
 {id:'free',when:()=>S.age===13,icon:'🧭',tag:'자유학기',title:'진로 탐색 주간',
  text:()=>`중학교 1학년은 시험 부담 없이 진로를 탐색하는 <b>자유학기</b>다. 이번 주는 직업 체험의 날. ${N('은')} 어떤 체험 부스로 향할까?`,
  choices:[
-  {t:'⚖️ 국회와 법원 견학 (정치·법)',fn:()=>intr('law','국회의사당 본회의장을 직접 봤다. 300개의 의석 가운데 하나에 언젠가 앉아 보고 싶다는 생각이 스쳤다.',{civic:4})},
+  {t:'⚖️ 국회와 법원 견학 (정치·법)',fn:()=>intr('law','국회의사당 본회의장을 직접 봤다. 300개의 의석 가운데 하나에 언젠가 앉아 보고 싶다는 생각이 스쳤다.',{civic:1})},
   {t:'🔬 대학 실험실 체험 (의학·과학)',fn:()=>intr('sci','현미경 속 세포가 신기했다. 하얀 가운을 입은 내 모습을 상상해 봤다.',{intel:4})},
   {t:'📈 청소년 경제 캠프 (경영·경제)',fn:()=>intr('biz','모의 창업 대회에서 팀장을 맡았다. 사람을 모아 무언가를 만드는 일이 즐거웠다.',{social:2,intel:2})},
   {t:'🎤 방송국과 체육관 체험 (예술·체육)',fn:()=>intr('arts','무대 조명 아래 서 보니 가슴이 뛰었다.',{health:2,happy:3})},
@@ -679,7 +679,7 @@ const SCRIPT=[
 {id:'bully',when:()=>S.age===14,icon:'🚸',tag:'중학교 2학년',title:'복도에서 본 장면',
  text:'점심시간, 복도 끝에서 같은 반 친구가 몇몇 아이들에게 둘러싸여 있다. 말투와 외모를 흉내 내며 낄낄거린다. 친구는 고개를 푹 숙이고 있다.',
  choices:[
-  {t:'선생님께 알리고, 117 학교폭력 신고센터도 알려 준다',fn:()=>{fx({civic:5,happy:1});lg('학교폭력을 목격하고 신고');return{t:'용기를 내 선생님께 알렸다. 학교는 사안을 조사했고, 친구는 나중에 조용히 “고마워”라고 말했다. 학교폭력은 117(문자 #0117)로도 신고할 수 있다.',chain:[qz('rights','기본권')]}}},
+  {t:'선생님께 알리고, 117 학교폭력 신고센터도 알려 준다',fn:()=>{fx({civic:3,happy:1});lg('학교폭력을 목격하고 신고');return{t:'용기를 내 선생님께 알렸다. 학교는 사안을 조사했고, 친구는 나중에 조용히 “고마워”라고 말했다. 학교폭력은 117(문자 #0117)로도 신고할 수 있다.',chain:[qz('rights','기본권')]}}},
   {t:'직접 끼어들어 말린다',req:()=>S.st.health>=40||S.st.social>=45,rq:'체력 40 또는 사교 45 이상',fn:()=>{fx({civic:3,social:3});if(ch(.3)){fx({health:-3});return{t:'“그만해!” 소리치며 막아섰다. 몸싸움이 조금 있었지만, 그날 이후 그 아이들은 친구를 건드리지 않았다.',chain:[qz('rights','기본권')]}}return{t:'“그만해!” 한마디에 분위기가 싸해지더니 아이들이 흩어졌다. 친구와는 그 뒤로 단짝이 되었다.',chain:[qz('rights','기본권')]}}},
   {t:'못 본 척 지나간다',fn:()=>{fx({happy:-4,civic:-2});return{t:'못 본 척 지나쳤다. 그런데 그날 밤, 그 친구의 표정이 계속 떠올랐다.',chain:[qz('rights','기본권')]}}},
  ]},
@@ -699,7 +699,7 @@ const SCRIPT=[
  ]},
 /* --- 16세 고1 --- */
 {id:'club',when:()=>S.age===16,icon:'🎒',tag:'고등학교 1학년',title:'동아리 선택',text:'고등학교의 꽃, 동아리! 어디에 들어갈까?',choices:[
-  {t:'⚖️ 모의국회·토론 동아리',fn:()=>{fx({civic:4,intel:2});S.flags.debate=true;lg('모의국회 동아리 활동');return'법안을 직접 만들어 발의하고 표결하는 모의국회에 참여했다. 상대 의견을 듣고 설득하는 법을 배웠다.'}},
+  {t:'⚖️ 모의국회·토론 동아리',fn:()=>{fx({civic:2,intel:2});S.flags.debate=true;lg('모의국회 동아리 활동');return'법안을 직접 만들어 발의하고 표결하는 모의국회에 참여했다. 상대 의견을 듣고 설득하는 법을 배웠다.'}},
   {t:'🔬 과학탐구 동아리',fn:()=>{fx({intel:5});return'실험 보고서를 쓰며 밤을 새웠다. 탐구 대회에서 장려상을 받았다.'}},
   {t:'🎸 밴드·댄스 동아리',fn:()=>{fx({social:4,happy:4});return'축제 무대에 섰다. 환호성이 아직도 귀에 남아 있다.'}},
   {t:'🤲 봉사 동아리',fn:()=>{fx({civic:3,social:2,network:2});return'지역아동센터에서 아이들의 공부를 도왔다. 함께 사는 사회의 의미를 생각하게 되었다.'}},
@@ -712,13 +712,13 @@ const SCRIPT=[
  ]},
 /* --- 17세 고2 --- */
 {id:'pet',when:()=>S.age===17,icon:'🚦',tag:'고등학교 2학년',title:'위험한 통학로',text:'학교 앞 횡단보도에서 또 사고가 날 뻔했다. 신호등도, 과속 단속 카메라도 없다. 친구들은 “어차피 안 바뀌어”라고 말한다.',choices:[
-  {t:'구청에 민원을 넣고 학생들 서명을 모은다',fn:()=>{fx({civic:5,fame:3,network:2});if(ch(.6)){lg('통학로 신호등 설치를 이끌어 냄',1);return{t:'서명 800명을 모아 구청에 냈다. 6개월 뒤, 학교 앞에 신호등이 생겼다. 내 목소리로 세상이 바뀌었다!',chain:[qz('petition','청원권')]}}return{t:'서명을 모아 냈지만 예산 문제로 내년으로 미뤄졌다. 그래도 지역 신문에 기사가 실렸다.',chain:[qz('petition','청원권')]}}},
-  {t:'청소년참여위원회에 안건으로 올린다',req:()=>S.st.civic>=45,rq:'시민의식 45 이상',fn:()=>{fx({civic:4,network:4,fame:2});lg('청소년참여위원회 활동');return{t:'구청 공무원과 청소년 위원들이 함께 현장을 둘러봤다. 청소년도 정책을 만드는 데 참여할 수 있다는 걸 알았다.',chain:[qz('petition','청원권')]}}},
+  {t:'구청에 민원을 넣고 학생들 서명을 모은다',fn:()=>{fx({civic:3,fame:3,network:2});if(ch(.6)){lg('통학로 신호등 설치를 이끌어 냄',1);return{t:'서명 800명을 모아 구청에 냈다. 6개월 뒤, 학교 앞에 신호등이 생겼다. 내 목소리로 세상이 바뀌었다!',chain:[qz('petition','청원권')]}}return{t:'서명을 모아 냈지만 예산 문제로 내년으로 미뤄졌다. 그래도 지역 신문에 기사가 실렸다.',chain:[qz('petition','청원권')]}}},
+  {t:'청소년참여위원회에 안건으로 올린다',req:()=>S.st.civic>=45,rq:'시민의식 45 이상',fn:()=>{fx({civic:3,network:4,fame:2});lg('청소년참여위원회 활동');return{t:'구청 공무원과 청소년 위원들이 함께 현장을 둘러봤다. 청소년도 정책을 만드는 데 참여할 수 있다는 걸 알았다.',chain:[qz('petition','청원권')]}}},
   {t:'SNS에 불만 글만 올린다',fn:()=>{fx({social:1});return{t:'‘좋아요’는 많이 받았지만 바뀌는 건 없었다.',chain:[qz('petition','청원권')]}}},
  ]},
 /* --- 18세 고3 --- */
 {id:'vote',when:()=>S.age===18,icon:'🗳️',tag:'고등학교 3학년',title:'생애 첫 투표',text:()=>`생일이 지나 만 18세가 되었다. 마침 올해는 선거가 있다. 집으로 후보자들의 선거공보가 도착했다. 고3 교실에도 투표권을 가진 친구들이 꽤 있다.`,choices:[
-  {t:'후보들의 공약과 토론을 꼼꼼히 비교하고 투표한다',fn:()=>{fx({civic:5,intel:1});lg('생애 첫 투표',1);return{t:'선거공보와 TV 토론을 비교해 보고 신중하게 한 표를 찍었다. 기표소를 나서는데 어른이 된 기분이었다.',chain:[qz('voteage','선거권')]}}},
+  {t:'후보들의 공약과 토론을 꼼꼼히 비교하고 투표한다',fn:()=>{fx({civic:2,intel:1});lg('생애 첫 투표',1);return{t:'선거공보와 TV 토론을 비교해 보고 신중하게 한 표를 찍었다. 기표소를 나서는데 어른이 된 기분이었다.',chain:[qz('voteage','선거권')]}}},
   {t:'부모님이 찍는 후보를 따라 찍는다',fn:()=>{fx({civic:1});lg('생애 첫 투표');return{t:'투표는 했지만, 왜 그 후보인지 설명하기는 어려웠다.',chain:[qz('voteage','선거권')]}}},
   {t:'인상이 제일 좋은 후보에게 찍는다',fn:()=>{fx({happy:1});lg('생애 첫 투표');return{t:'솔직히 공약은 잘 몰랐다. 다음엔 좀 더 알아보고 찍어야겠다.',chain:[qz('voteage','선거권')]}}},
   {t:'어차피 안 바뀐다. 투표하지 않는다',fn:()=>{fx({civic:-4});return{t:'투표하지 않았다. 결과를 보고 나서야 조금 후회가 됐다. 투표하지 않은 사람의 목소리는 결과에 반영되지 않는다.',chain:[qz('voteage','선거권')]}}},
@@ -770,7 +770,7 @@ const SCRIPT=[
   {t:'관심 없다',fn:()=>{fx({happy:1});return'그 시간에 낮잠을 잤다.'}},
  ]},
 {id:'union',when:()=>company()&&S.flags.workYears>=2,icon:'🪧',tag:'직장 생활',title:'노동조합 결성',text:'회사에 노동조합을 만들자는 움직임이 있다. 헌법은 근로자의 <b>단결권, 단체교섭권, 단체행동권</b>(노동 3권)을 보장한다.',choices:[
-  {t:'노조 결성에 앞장선다',fn:()=>{fx({civic:5,network:3,fame:2});lg('노동조합 결성에 참여',1);return'동료들과 함께 노조를 만들었다. 회사와 교섭해 안전 설비가 개선되었다.'}},
+  {t:'노조 결성에 앞장선다',fn:()=>{fx({civic:3,network:3,fame:2});lg('노동조합 결성에 참여',1);return'동료들과 함께 노조를 만들었다. 회사와 교섭해 안전 설비가 개선되었다.'}},
   {t:'조합원으로 가입한다',fn:()=>{fx({civic:2,social:2});return'함께 목소리를 내니 든든했다.'}},
   {t:'중립을 지킨다',fn:()=>{fx({happy:1});return'조용히 내 일에 집중했다.'}},
  ]},
@@ -824,26 +824,26 @@ const SCRIPT=[
 /* --- 직업별 인생의 갈림길 --- */
 {id:'c_corp',p:()=>.35,when:()=>S.pol===0&&S.job&&S.job.track==='corp'&&S.job.lv>=1&&S.age>=28&&S.age<=50,icon:'🌏',tag:'직장 생활',title:'해외 주재원 제안',text:'회사에서 해외 지사 근무를 제안했다. 3년 동안 외국에서 일하게 된다.',choices:[
   {t:'해외로 떠난다',fn:()=>{S.xp+=2;fx({intel:3,social:3,money:2000,happy:2,network:2});lg('해외 주재원 근무',1);return'낯선 나라에서 현지 직원들과 함께 일하며 시야가 넓어졌다.'}},
-  {t:'다른 회사의 스카우트 제의를 받아들인다',fn:()=>{S.xp+=3;fx({money:1500,happy:-2});lg('경쟁사로 이직',1);return'더 큰 역할을 맡았다. 대신 새 조직에 적응하느라 고생했다.'}},
+  {t:'다른 회사의 스카우트 제의를 받아들인다',fn:()=>{transfer1414(3,true);fx({money:1500,happy:-2});lg('경쟁사로 이직',1);return'더 큰 역할을 맡았다. 대신 새 조직에 적응하느라 고생했다.'}},
   {t:'가족과 지금 자리를 지킨다',fn:()=>{fx({happy:3});return'익숙한 곳에서 차근차근 쌓아 가기로 했다.'}}]},
 {id:'c_public',p:()=>.35,when:()=>S.pol===0&&S.job&&S.job.track==='public'&&S.job.lv>=1&&S.age>=27,icon:'📋',tag:'공직 생활',title:'꽉 막힌 민원',text:'규정에 딱 맞지 않아 몇 년째 해결되지 못한 주민 민원이 내 책상에 올라왔다.',choices:[
   {t:'법령을 꼼꼼히 찾아 적극 행정으로 해결한다',fn:()=>{S.xp+=1;fx({civic:4,fame:2,intel:1});lg('적극 행정으로 민원 해결, 표창',1);return'관련 법령을 다시 해석해 해결책을 찾았다. 주민들이 감사 편지를 보냈다.'}},
   {t:'규정대로 처리한다',fn:()=>{fx({happy:-1});return'원칙대로 처리했다. 마음 한편이 개운하지 않았다.'}},
   {t:'정책 연수를 받고 제도 개선안을 낸다',fn:()=>{S.xp+=2;fx({intel:3});return'연수에서 배운 내용을 바탕으로 낸 제도 개선안이 채택됐다.'}}]},
 {id:'c_law',p:()=>.35,when:()=>S.pol===0&&S.job&&S.job.track==='law'&&S.job.lv>=1,icon:'⚖️',tag:'법조인의 길',title:'두 개의 사건',text:'억울한 노동자의 공익 소송과, 큰 수임료를 주는 대기업 사건이 동시에 들어왔다.',choices:[
-  {t:'공익 소송을 맡는다',fn:()=>{fx({civic:5,fame:4,money:-500});lg('공익 소송 승소',1);return'긴 재판 끝에 승소했다. 판결이 신문에 크게 실렸다.'}},
+  {t:'공익 소송을 맡는다',fn:()=>{fx({civic:4,fame:4,money:-500});lg('공익 소송 승소',1);return'긴 재판 끝에 승소했다. 판결이 신문에 크게 실렸다.'}},
   {t:'대기업 사건을 맡는다',fn:()=>{S.xp+=2;fx({money:3000,happy:-2});return'큰 수임료를 받았다. 경력에도 도움이 됐다.'}}]},
 {id:'c_med',p:()=>.35,when:()=>S.pol===0&&S.job&&S.job.track==='med'&&S.job.lv>=2,icon:'🩺',tag:'의사의 길',title:'의사로서의 선택',text:'전문의가 되고 몇 년이 흘렀다. 앞으로 어떤 의사로 살아갈까?',choices:[
   {t:'동네에 병원을 연다',fn:()=>{fx({money:4000,happy:2,network:2});lg('동네 병원 개원',1);return'동네 주민들의 주치의가 되었다.'}},
   {t:'대학병원에 남아 연구한다',fn:()=>{S.xp+=2;fx({intel:4});return'밤새 논문을 쓰며 새로운 치료법을 연구했다.'}},
-  {t:'해외 의료봉사를 떠난다',fn:()=>{fx({civic:6,fame:3,happy:4,money:-500});lg('해외 의료봉사',1);return'의료진이 없는 마을에서 수백 명의 환자를 돌봤다.'}}]},
+  {t:'해외 의료봉사를 떠난다',fn:()=>{fx({civic:4,fame:3,happy:4,money:-500});lg('해외 의료봉사',1);return'의료진이 없는 마을에서 수백 명의 환자를 돌봤다.'}}]},
 {id:'c_startup',p:()=>.45,when:()=>S.pol===0&&S.job&&S.job.track==='startup'&&S.job.lv>=2,icon:'🤝',tag:'창업가의 길',title:'인수 제안',text:'대기업이 우리 회사를 사고 싶다고 연락해 왔다.',choices:[
   {t:'회사를 매각한다',fn:()=>{const g=S.job.lv*15000;fx({money:g,happy:8,fame:4});lg(`회사 매각 (${won(g)})`,1);S.job={track:'startup',lv:Math.min(4,S.job.lv+1)};return`평생의 노력이 ${won(g)}의 가치로 인정받았다. 이제 후배 창업가들에게 투자한다.`}},
   {t:'끝까지 직접 키운다',fn:()=>{S.xp+=3;fx({happy:2});return'“우리가 만든 회사는 우리가 키운다.” 직원들이 환호했다.'}}]},
 {id:'c_star',p:()=>.4,when:()=>S.pol===0&&S.job&&S.job.track==='star'&&S.job.lv>=2,icon:'🌟',tag:'스타의 길',title:'전성기의 고민',text:'인기의 정점에 섰다. 하지만 언젠가는 내려와야 한다.',choices:[
   {t:'해외 무대에 도전한다',fn:()=>{if(ch(.5)){fx({fame:10,money:3000});lg('해외 진출 성공',1);return'해외 팬들이 생겼다!'}fx({happy:-4});return'쉽지 않았다. 그래도 값진 경험이었다.'}},
   {t:'은퇴 후 해설가·지도자를 준비한다',fn:()=>{fx({intel:4,social:2});lg('지도자 자격증 취득');return'후배들을 가르칠 자격증을 땄다. 두 번째 무대를 준비한다.'}},
-  {t:'이름을 건 사회공헌 재단을 만든다',fn:()=>{fx({civic:6,fame:4,money:-1000});lg('사회공헌 재단 설립',1);return'꿈을 꾸는 아이들을 돕는 재단을 세웠다.'}}]},
+  {t:'이름을 건 사회공헌 재단을 만든다',fn:()=>{fx({civic:4,fame:4,money:-1000});lg('사회공헌 재단 설립',1);return'꿈을 꾸는 아이들을 돕는 재단을 세웠다.'}}]},
 {id:'c_tech',p:()=>.4,when:()=>S.pol===0&&S.job&&S.job.track==='tech'&&S.job.lv>=1&&S.age<=45,icon:'🏆',tag:'기술인의 길',title:'기능경기대회',text:'회사 대표로 기능경기대회에 나가 보라는 권유를 받았다.',choices:[
   {t:'출전한다',fn:()=>{if(ch(.35+S.st.health/300)){S.xp+=4;fx({fame:4,happy:5});lg('기능경기대회 금메달',1);return'금메달! 손끝의 기술을 인정받았다.'}S.xp+=1;fx({intel:2});return'메달은 놓쳤지만 실력이 늘었다.'}},
   {t:'기술로 창업한다',fn:()=>{S.job={track:'startup',lv:1};S.xp=3;fx({money:-1000,happy:3});lg('기술 창업',1);return'내 기술로 작은 회사를 차렸다.'}},
@@ -852,7 +852,7 @@ const SCRIPT=[
   {t:'회사를 인수한다',req:()=>S.money>=3000,rq:'현금 3,000만원 필요',fn:()=>{S.money-=3000;S.job.lv=Math.max(S.job.lv,3);S.xp=Math.max(S.xp,12);fx({happy:4,network:3});lg('다니던 회사 인수',1);return'직원들과 함께 회사의 새 출발을 선언했다.'}},
   {t:'정중히 거절한다',fn:()=>'지금 자리에서 최선을 다하기로 했다.'}]},
 {id:'c_ngo',p:()=>.4,when:()=>S.pol===0&&S.job&&S.job.track==='ngo'&&S.job.lv>=1,icon:'📜',tag:'시민운동',title:'시민 입법 캠페인',text:'우리 단체가 준비한 법 개정안을 국회에 제출하자는 의견이 모였다.<span class="note">💡 국회 국민동의청원은 30일 안에 5만 명이 동의하면 국회 위원회에서 심사해요.</span>',choices:[
-  {t:'국민동의청원 캠페인을 이끈다',fn:()=>{S.xp+=2;fx({civic:5,fame:5,network:3});if(ch(.5)){lg('시민 입법 캠페인 성공, 법 개정',1);return'5만 명의 동의를 얻었고, 몇 달 뒤 법이 바뀌었다!'}lg('국민동의청원 캠페인');return'동의는 모였지만 법 개정은 다음 국회로 미뤄졌다.'}},
+  {t:'국민동의청원 캠페인을 이끈다',fn:()=>{S.xp+=2;fx({civic:4,fame:5,network:3});if(ch(.5)){lg('시민 입법 캠페인 성공, 법 개정',1);return'5만 명의 동의를 얻었고, 몇 달 뒤 법이 바뀌었다!'}lg('국민동의청원 캠페인');return'동의는 모였지만 법 개정은 다음 국회로 미뤄졌다.'}},
   {t:'현장 지원 활동에 집중한다',fn:()=>{fx({civic:3,happy:2});return'법보다 먼저 사람을 만나기로 했다.'}}]},
 {id:'c_teacher',p:()=>.45,when:()=>S.pol===0&&S.job&&S.job.track==='teacher'&&S.age>=28,icon:'🍎',tag:'선생님의 길',title:'잊지 못할 제자',text:'수업 시간마다 엎드려 있던 학생이 있다. 집안 사정이 어렵다는 이야기를 들었다.',choices:[
   {t:'방과 후에 따로 상담하고 진로를 함께 찾는다',fn:()=>{fx({happy:5,social:2,civic:2});lg('제자의 꿈을 함께 찾아 주다',1);return'10년 뒤, 그 학생이 교사가 되어 찾아왔다. “선생님 덕분이에요.”'}},
@@ -927,7 +927,7 @@ const SCRIPT=[
 {id:'p_lobby',p:()=>.25,when:()=>S.pol>=1&&!S.flags.exMP&&!S.flags.exGov&&!S.flags.presWin,icon:'💼',tag:'유혹',title:'수상한 후원 제안',
  text:'한 기업인이 찾아왔다. “직원 50명 이름으로 나눠서 후원금을 넣겠습니다. 저희 회사 관련 법안만 잘 부탁드립니다.”<span class="note">💡 정치자금법에서 한 사람이 한 후원회에 낼 수 있는 돈은 1년에 500만원까지예요. 남의 이름을 빌려 나눠 내는 ‘쪼개기 후원’과 대가를 바라는 후원은 불법이에요.</span>',
  choices:[
-  {t:'단호히 거절하고 선관위에 알린다',fn:()=>{fx({civic:5,fame:3});lg('불법 후원 제안을 거절하고 신고',1);return'선거관리위원회가 조사에 나섰다. 청렴한 정치인이라는 평가가 따라붙었다.'}},
+  {t:'단호히 거절하고 선관위에 알린다',fn:()=>{fx({civic:3,fame:3});lg('불법 후원 제안을 거절하고 신고',1);return'선거관리위원회가 조사에 나섰다. 청렴한 정치인이라는 평가가 따라붙었다.'}},
   {t:'정중히 거절만 한다',fn:()=>{fx({civic:2});return'더 이상 연락하지 말라고 했다.'}},
   {t:'모른 척 받는다',fn:()=>{S.scandal++;fx({money:3000,civic:-6});return'통장에 후원금이 쌓였다. 아무도 모를 것 같았다… 지금은.'}}]},
 {id:'p_land',p:()=>.2,when:()=>S.pol>=1&&!S.flags.exMP&&!S.flags.exGov&&!S.flags.presWin&&S.money>=3000,icon:'🗺️',tag:'유혹',title:'개발 계획의 비밀',
@@ -975,9 +975,9 @@ const SCRIPT=[
 {id:'pl_gov',p:()=>.6,when:()=>S.flags.presLost!==undefined&&!S.flags.polRetired&&S.pol<3&&nextElec('local')===0&&S.lastElec.gov!==S.age&&S.age<=70,icon:'🗺️',tag:'지방선거',title:'시·도지사 출마 권유',text:'당에서 이번 지방선거에 시·도지사로 나서 달라고 요청했다. 지역에서 성과를 쌓으면 다음 대선에도 힘이 될 것이다.',choices:[
   {t:'출마를 검토한다',fn:()=>({t:'후보 등록 서류를 꺼내 들었다.',chain:[elecDecide('gov')]})},
   {t:'사양한다',fn:()=>{S.lastElec.gov=S.age;return'지금은 때가 아니라고 판단했다.'}}]},
-{id:'pl_cabinet',p:()=>.3,when:()=>S.flags.presLost!==undefined&&!S.flags.polRetired&&!S.minister&&S.age<=70,icon:'🤝',tag:'협치',title:'통합 내각 제안',text:'대선에서 맞붙었던 상대 진영의 대통령이 “통합 내각”을 만들겠다며 장관직을 제안했다.',choices:[
-  {t:'국민 통합을 위해 수락한다',fn:()=>{if(S.pol===3&&!S.flags.exGov){S.flags.exGov=true;S.flags.exGovAt=S.age;lg('장관 입각을 위해 시·도지사 사퇴',1)}S.minister=true;fx({fame:6,civic:2,network:-5});lg('통합 내각 장관 입각',1);return{t:'협치의 상징이 되었다. 하지만 같은 당 일부에서는 “배신”이라는 말도 나왔다.',chain:[qz('hearing','인사청문회')]}}},
-  {t:'정중히 거절한다',fn:()=>{fx({network:2});return'당과 지지자들 곁에 남기로 했다.'}}]},
+{id:'pl_cabinet',p:()=>.3,when:()=>S.flags.presLost!==undefined&&!S.flags.polRetired&&!S.minister&&S.age<=70,icon:'🤝',tag:'협치',title:'대통령의 장관직 제안',text:'대선에서 경쟁했던 후보가 대통령에 당선되었다. 새 대통령은 다양한 의견을 정부 정책에 반영하기 위해 나에게 장관직을 제안했다.',choices:[
+  {t:'장관직 제안을 수락한다',fn:()=>{if(S.pol===3&&!S.flags.exGov){S.flags.exGov=true;S.flags.exGovAt=S.age;lg('장관직을 맡기 위해 시·도지사 사퇴',1)}S.minister=true;fx({fame:6,civic:2,network:-5});lg('장관으로 임명됨',1);return{t:S.flags.party?'장관으로 임명되어 정부 정책에 참여하게 되었다. 소속 정당 내부에서는 서로 다른 의견이 나왔다.':'장관으로 임명되어 정부 정책에 참여하게 되었다.',chain:[qz('hearing','인사청문회')]}}},
+  {t:'장관직 제안을 거절한다',fn:()=>{fx({network:2});return S.flags.party?'소속 정당과 지지자들 곁에 남기로 했다.':'무소속 정치인으로서 시민들과 함께하기로 했다.'}}]},
 {id:'pl_memoir',p:()=>.4,when:()=>S.flags.presLost!==undefined&&S.age-S.flags.presLost>=1,icon:'📖',tag:'낙선 그 후',title:'회고록 제안',text:'출판사에서 대선 도전기를 책으로 내자고 제안했다.',choices:[
   {t:'솔직한 회고록을 쓴다',fn:()=>{fx({fame:4,money:600,intel:1});lg('대선 회고록 출간',1);return'패배의 이유까지 솔직하게 담은 책이 베스트셀러가 됐다.'}},
   {t:'아직은 쓰지 않는다',fn:()=>'지나간 일보다 앞으로의 일에 집중하기로 했다.'}]},
@@ -1157,7 +1157,7 @@ const RY=[
 ];
 const RA=[
   {id:'offer',when:()=>S.job&&S.pol===0&&['corp','sme','tech'].includes(S.job.track),icon:'📞',tag:'직장',title:'이직 제안',text:'경쟁사에서 더 좋은 조건으로 오라는 제안이 왔다.',choices:[
-    {t:'이직한다',fn:()=>{S.xp+=2;fx({money:800,happy:-1,network:2});return'새로운 환경에서 더 큰 역할을 맡았다.'}},
+    {t:'이직한다',fn:()=>{transfer1414(2,false);fx({money:800,happy:-1,network:2});return'같은 직급으로 새 직장에 옮겼다.'}},
     {t:'지금 회사에 남는다',fn:()=>{fx({network:1,happy:2});return'익숙한 동료들과 계속 일하기로 했다.'}}]},
   {id:'check',when:()=>S.st.health<50,icon:'🏥',tag:'건강',title:'건강검진 결과',text:'건강검진에서 “재검사 필요” 소견이 나왔다.',choices:[
     {t:'재검사를 받고 생활 습관을 바꾼다',fn:()=>{fx({health:6,happy:-1});return'다행히 초기에 발견했다. 매일 걷기 시작했다.'}},
@@ -1342,7 +1342,7 @@ function contractEvent(){return routeEvent('pt_contract',ptOn,'첫 근무','일�
  choice('믿을 만한 어른이나 상담 기관에 먼저 묻는다',{social:2,civic:1},'조언을 듣고 계약서에 필요한 항목을 함께 확인했다.','contract'),
  choice('구두 약속만 믿고 시작한다',{happy:-2},'조건이 모호해 다시 확인해야 했다. 일하는 사람에게 서면으로 근로 조건을 알려 주는 것은 사용자의 의무다.','contract')],'🧾')}
 function chooseRoute(c){const prev=S.pt,oldJob=S.job;let result=eventResult(c.fn());
- if(S.pt&&!prev){S.ptTime=0;S.flags.ptChoice=S.age;S.flags.contractSeen=true;if(S.pendingFocus&&S.focus.length<2&&focusList().some(f=>f.id===S.pendingFocus))S.focus.push(S.pendingFocus);result.chain=[contractEvent(),...(result.chain||[])]}
+ if(S.pt&&!prev){S.ptTime=0;S.flags.ptChoice=S.age;if(S.pendingFocus&&S.focus.length<2&&focusList().some(f=>f.id===S.pendingFocus))S.focus.push(S.pendingFocus);if(!S.flags.contractSeen){S.flags.contractSeen=true;result.chain=[contractEvent(),...(result.chain||[])]}}
  if(S.pt&&!S.flags.military&&!canPT())stopPT();if(S.pt&&S.course?.pause===S.age)S.focus=S.focus.filter(x=>x!=='ujob');
  if((oldJob!==S.job||!S.done.worker1&&salaried())&&working()){noteWork();if(!S.done.worker1&&S.age>=19&&salaried()&&!S.flags.military&&!SCHED.some(x=>x.e.id==='worker1'))SCHED.push({at:.99,e:SCRIPT.find(e=>e.id==='worker1')})}
  return result}
@@ -1427,9 +1427,9 @@ function buildQueue(){Q=[];if(S.flags.military)return;if(S.age===20&&S.gender===
   for(const e of [...SCRIPT].sort((a,b)=>(b.id==='job_retry')-(a.id==='job_retry'))){if(e.rep&&n>=3&&!['career','sn'].includes(e.id))continue;if(!e.rep&&S.done[e.id])continue;if(!e.when())continue;if(e.p&&!ch(e.p()))continue;
     n++;Q.push(e.make?Object.assign(e.make(),{when:e.when,id:e.id,rep:e.rep}):e)}
   const pool=S.age<19?RT:S.age<31?RY:RA;const c=pool.filter(e=>!S.used[e.id]&&(!e.when||e.when()));
-  if(!S.flags.military&&c.length&&ch(n>=2?.35:.55)){const e=pick(c);S.used[e.id]=1;Q.push(Object.assign({},e,{when:()=>!S.flags.military&&(!e.when||e.when())}))}
+  if(!S.flags.military&&c.length&&ch(n>=2?.35:.55)){const e=pick(c);Q.push(Object.assign({},e,{when:()=>!S.used[e.id]&&!S.flags.military&&(!e.when||e.when()),pre:()=>{S.used[e.id]=1;if(e.pre)e.pre()}}))}
   const en=elecNotice();if(en)Q.push(en);
-  if(!S.flags.military){const lc=LIFE.filter(x=>!S.used[x.id]&&x.when()&&ch(x.p()));if(lc.length&&ch(.6)){const x=pick(lc);S.used[x.id]=1;Q.push(Object.assign(x.ev(),{when:()=>!S.flags.military&&x.when()}))}}
+  if(!S.flags.military){const lc=LIFE.filter(x=>!S.used[x.id]&&x.when()&&ch(x.p()));if(lc.length&&ch(.6)){const x=pick(lc);Q.push(Object.assign(x.ev(),{when:()=>!S.used[x.id]&&!S.flags.military&&x.when(),pre:()=>{S.used[x.id]=1}}))}}
   if(S.age>=27){const queued=Q.filter(e=>e.qk).map(e=>e.qk);const ks=Object.keys(NEWS).filter(k=>!S.usedQ[k]&&!queued.includes(k));if(ks.length&&ch(.2)){const k=pick(ks);Q.push(qz(k,NEWS[k]))}}}
 
 /* 연령별 임금 곡선: 2024 임금근로일자리 소득(월평균 20대 271, 30대 397, 40대 469, 50대 445, 60대 293만원)의 비율을 반영 */
@@ -1498,7 +1498,7 @@ function autoEv(e){if(e.pre)e.pre();const title=eventText(typeof e.title==='func
   lg(`<b>${e.icon||''} ${title}</b> ${strip(r.t)} ${ds}`,0,'a');
   trackPath();syncFocus();save();renderFocus();ACTSIG='';renderActs();
   if(Array.isArray(r.chain))CH.unshift(...r.chain);}
-function nextEvent(){while(CH.length&&!ENDING){const e=CH.shift();if(!e||e.when&&!e.when())continue;if(e.auto===true){autoEv(e);continue}openModal(e);return true}return false}
+function nextEvent(){while(CH.length&&!ENDING){const e=CH.shift();if(!e||e.when&&!e.when())continue;if(!e.rep&&e.id&&SCRIPT.some(x=>x.id===e.id)){if(S.done[e.id])continue;S.done[e.id]=1}if(e.auto===true){autoEv(e);continue}openModal(e);return true}return false}
 
 /* --- 군 복무 타임라인 --- */
 function milEv(icon,title,fn){return{auto:true,icon,tag:'군 복무',title,choices:[{t:'',fn}]}}
@@ -1546,7 +1546,7 @@ function enlist(br,D){S.flags.military=true;S.flags.serviceYear=S.age;S.mil={sta
 function openModal(e){if(e.auto===true){autoEv(e);nextEvent();return}MODAL=true;const m=$('#modal');m.classList.remove('hide');m.classList.add('show');renderModalEvent(e)}
 function renderModalEvent(e){if(e.pre)e.pre();updHUD();
   const title=eventText(typeof e.title==='function'?e.title():e.title,'인생의 순간'),txt=eventText(typeof e.text==='function'?e.text():e.text,'다음 선택을 확인하세요.');
-  const chs=eventChoices(e);if(e.id==='worker1'&&S.edu!=='hs')return renderModalEvent({...e,id:'pay',choices:chs.slice(1)});if(!chs.some(c=>!c.req||c.req())){eventWarning(e);chs.push({t:'이번 사건은 건너뛴다',fn:()=> '다음 일정으로 넘어간다.'})}CUR={e,chs,title};
+  const chs=eventChoices(e);if(e.id==='worker1'&&S.edu!=='hs')return renderModalEvent({...e,id:'pay',pre:null,choices:chs.slice(1)});if(!chs.some(c=>!c.req||c.req())){eventWarning(e);chs.push({t:'이번 사건은 건너뛴다',fn:()=> '다음 일정으로 넘어간다.'})}CUR={e,chs,title};
   $('#mcard').innerHTML=`<div class="swap"><div class="mage">${S.age}세 ${Math.min(11,Math.floor(S.yf*12))}개월, ${stage()}</div><div class="head"><div class="ic">${e.icon||'📌'}</div><div><span class="tag">${e.tag||''}</span><h2 id="mt">${title}</h2></div></div>
     <div class="tx">${txt}</div><div class="choices">${chs.map((c,i)=>{const lock=c.req&&!c.req();return`<button class="cbtn ${lock?'lock':''}" data-i="${i}" ${lock?'aria-disabled="true"':''}>${c.t}${lock?`<span class="rq">🔒 ${c.rq||'조건 부족'}</span>`:''}</button>`}).join('')}</div></div>`;
   $('#mcard').scrollTop=0;
@@ -1567,7 +1567,7 @@ function closeModal(){if(S)delete S.pendingFocus;const m=$('#modal');if(m.classL
 
 /* --- 퇴직 후 새 일자리 --- */
 function jobHuntEv(){const senior=S.epi;
-  const ok=(tr,lv,txt)=>{stopPT();S.job={track:tr,lv};S.xp=[0,3,7,12,18][lv]||0;noteWork();S.flags.prep=0;fx({happy:6});lg(`${JOBS[tr].titles[lv]}(으)로 새 출발`,1);return txt};
+  const ok=(tr,lv,txt)=>{stopPT();lv=careerLevel1414(tr,lv);S.job={track:tr,lv};startJob1414();S.xp=careerXP1414(lv);noteWork();S.flags.prep=0;fx({happy:6});lg(`${JOBS[tr].titles[lv]}(으)로 새 출발`,1);return txt};
   const no=t=>{fx({happy:-4});S.flags.prep=(S.flags.prep||0)+1;return t};
   return{icon:'💼',tag:senior?'시니어 일자리':'인생 2막',title:'새 일자리 찾기',
    text:senior?'은퇴했지만 아직 일할 힘이 남아 있다. 어떤 일을 해 볼까?<span class="note">💡 정부와 지자체는 노인 일자리 사업으로 공공시설 봉사, 시니어 인턴 같은 일자리를 지원해요.</span>'
@@ -1578,14 +1578,14 @@ function jobHuntEv(){const senior=S.epi;
     {t:'🌾 고향에 내려가 작은 농사를 짓는다',fn:()=>{S.flags.retire='work';fx({happy:6,health:3});lg('은퇴 후 귀농',1);return'텃밭보다 조금 큰 밭을 일구며 하루하루를 보낸다.'}},
     {t:'지금은 쉬기로 한다',fn:()=>'오늘은 그냥 쉬기로 했다.'}]
    :[
-    {t:'🏭 경력직으로 재취업한다',fn:()=>ch(.45+S.network/250+(S.flags.prep||0)*.05)?ok('sme',S.age>=45?2:1,'경력을 인정받아 중소기업에 경력직으로 입사했다.'):no('서류에서 떨어졌다. “나이가 걸린다”는 말이 마음에 남았다. 다시 도전해 보자.')},
+    {t:'🏭 경력직으로 재취업한다',fn:()=>ch(.45+S.network/250+(S.flags.prep||0)*.05)?ok('sme',0,careerLevel1414('sme')?'경력을 인정받아 중소기업에 입사했다.':'새로운 분야의 사원으로 입사했다.'):no('서류에서 떨어졌다. “나이가 걸린다”는 말이 마음에 남았다. 다시 도전해 보자.')},
     {t:'🏛️ 공무원 시험에 도전한다',fn:()=>ch(.12+S.st.intel/300+(S.flags.prep||0)*.05)?ok('public',0,'늦깎이 합격! 새내기 공무원이 되었다.'):no('아쉽게 떨어졌다. 1년 더 공부해 볼까.')},
     {t:'🍎 교사가 된다 (교원 자격 필요)',req:()=>degree()&&S.st.intel>=55,rq:'대학 졸업, 지능 55 이상',fn:()=>ch(.3+(S.flags.prep||0)*.05)?ok('teacher',0,'교육대학원을 마치고 임용시험에 합격했다. 늦깎이 선생님의 첫 수업.'):no('임용시험의 벽은 높았다.')},
     {t:'🔧 자격증을 따서 기술직으로 간다',fn:()=>ch(.6)?ok('tech',1,'직업훈련으로 자격증을 따고 기술직으로 새 출발했다.'):no('자격증 시험에 떨어졌다. 다시 준비하자.')},
-    {t:'🚀 퇴직금으로 창업한다',req:()=>S.money>=2000,rq:'현금 2,000만원 필요',fn:()=>{S.money-=2000;return ok('startup',0,'작은 가게를 열었다. 사장님 소리가 아직 어색하다.')}},
+    {t:'🚀 모아 둔 자금으로 창업한다',req:()=>S.money>=2000,rq:'현금 2,000만원 필요',fn:()=>{S.money-=2000;return ok('startup',0,'작은 가게를 열었다. 사장님 소리가 아직 어색하다.')}},
     {t:'🌾 귀농해서 스마트팜을 시작한다',req:()=>S.money>=1500,rq:'현금 1,500만원 필요',fn:()=>{S.money-=1500;return ok('farmer',0,'시골로 내려가 비닐하우스 한 동으로 시작했다.')}},
     {t:'🎬 크리에이터·작가에 도전한다',fn:()=>ok('creator',0,'그동안의 경험을 영상과 글로 풀어내기 시작했다.')},
-    {t:'✊ 시민단체에서 일한다',fn:()=>ok('ngo',S.age>=45?1:0,'경험을 살려 시민단체 활동가가 되었다.')},
+    {t:'✊ 시민단체에서 일한다',fn:()=>ok('ngo',0,'경험을 살려 시민단체 활동가가 되었다.')},
     {t:'조금 더 쉬면서 준비한다',fn:()=>{S.flags.prep=(S.flags.prep||0)+1;fx({happy:2});return'조급해하지 않고 천천히 준비하기로 했다. 다음 도전의 합격 확률이 조금 올라간다.'}}]}}
 /* --- 직접 고르는 활동 --- */
 function nextElec(k){const c=ELEC[k].cycle;return(c-((S.age+S.elOff[k==='gov'?'local':k])%c))%c}
@@ -1652,7 +1652,7 @@ const ACTS=[
 ];
 function actState(a){if(S.flags.military&&!a.mil)return{ok:false,why:'군 복무 중에는 할 수 없어요'};
   if(a.id.startsWith('run')&&(S.age>75||S.flags.polRetired))return{ok:false,why:'게임 내 출마 가능 연령은 75세까지이며 정계 은퇴 후에는 출마할 수 없어요'};
-  if(a.req&&!a.req())return{ok:false,why:a.rq()};
+  if(a.req&&!a.req())return{ok:false,why:typeof a.rq==='function'?a.rq():a.rq||'조건 부족'};
   const l=a.cd?cdLeft(a):0;if(l>0)return{ok:false,why:`${l<1?Math.max(1,Math.ceil(l*12))+'개월':Math.ceil(l)+'년'} 뒤 다시 할 수 있어요`};
   const c=costOf(a);if(c>S.money)return{ok:false,why:`현금이 부족해요 (${won(c)} 필요)`};return{ok:true}}
 function actEvent(a){const c=costOf(a);
@@ -1711,8 +1711,8 @@ function renderFocus(){const el=$('#focus');if(!S||ENDING){el.innerHTML='';retur
 /* --- 루프 --- */
 function frame(ts){if(!S||ENDING){RAF=null;return}const dt=LAST?Math.min(250,ts-LAST):0;LAST=ts;
   const ready=true;
-  if(!PAUSED&&!MODAL&&ready&&dt>0){const dy=dt*SPEED/(S.epi?OLD_MS:YEAR_MS);S.yf+=dy;if(!S.epi)applyFocus(dy);decay(dy);
-    ptTick(dy);milTick();daily14();
+  if(!PAUSED&&!MODAL&&ready&&dt>0){const dy=dt*SPEED/(S.epi?OLD_MS:YEAR_MS);const step=Math.min(dy,Math.max(0,1-S.yf));S.yf+=step;if(!S.epi)applyFocus(step);decay(step);
+    ptTick(step);milTick();daily14();
     while(!MODAL&&!ENDING&&SCHED.length&&S.yf>=SCHED[0].at)fire(SCHED.shift().e);
     if(!MODAL&&!ENDING&&S.yf>=1&&!(S.mil&&S.mil.i<MILT.length&&MILT[S.mil.i][0]*S.mil.D<=now()-S.mil.start))yearEnd()}
   if(ts-HUDT>150){HUDT=ts;updHUD()}
@@ -2164,7 +2164,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#glm').classList
 
 /* ================= 의견 보내기 ================= */
 const VERSION='V1.2';
-const LAST_UPDATED='2026.12.15 13:30';
+const LAST_UPDATED='2026.12.15 14:46';
 const FEEDBACK_EMAIL='';   // 받을 이메일 주소를 넣으면 ‘메일로 보내기’ 버튼이 생겨요
 const FEEDBACK_FORM='';    // 구글 설문지 등 주소를 넣으면 ‘설문지 열기’ 버튼이 생겨요
 const FEEDBACK_ENDPOINT='https://script.google.com/macros/s/AKfycbw1KmJA9uoX-T3yI9omrEjOrO_JyrUO-Z3XyVZgK1cl4iIN7TOP61wpO1ULG7-hPw/exec';   // ← 구글 Apps Script 웹 앱 주소(https://script.google.com/macros/s/.../exec)를 따옴표 안에 붙여 넣으세요
@@ -2278,29 +2278,29 @@ function dexScreen(){S=null;renderHUD();let got={};try{got=JSON.parse(sGet(ENDKE
 function init14(){S.history14=S.history14||{};S.peakPol=Math.max(S.peakPol||0,S.pol||0);S.ach14=S.ach14||{};delete S.mode14;delete S.goal14;}
 function remember14(){init14();if(S.job&&!training()){const j=S.job,h=S.history14[j.track]||(S.history14[j.track]={level:j.lv,years:0});h.level=Math.max(h.level,j.lv)} }
 const path13=trackPath;trackPath=function(){remember14();if(S.flags.polRetired||(S.pol===2&&S.flags.exMP)||(S.pol===3&&S.flags.exGov)){S.pol=0;S.minister=false}path13()};
-const year13=yearEnd;yearEnd=function(){remember14();if(working()&&S.flags.serviceYear!==S.age)S.history14[S.job.track].years++;year13()};
+const year13=yearEnd;yearEnd=function(){remember14();if(working()&&S.flags.serviceYear!==S.age)S.history14[S.job.track].years=(S.history14[S.job.track].years||0)+1;year13()};
 const income13=income;income=function(){const base=income13();return base+(S.epi?pension():0)+(S.epi&&!S.job&&!S.pol&&S.flags.seniorJob?1500:0)};
 function retire14(){remember14();if(S.job){S.flags.prevJob={...S.job};S.flags.retireAge=S.flags.retireAge||S.age;S.job=null;S.xp=0}S.flags.seniorJob=null;S.flags.retire14=true;lg('직업 생활을 마무리했다',1)}
 E.retire={icon:'🌅',tag:'인생 2막',title:'앞으로의 직업 생활',text:'나이와 직업 은퇴는 별개입니다. 앞으로 어떻게 살아갈까요?',choices:()=>[
  ...(S.job?[{t:'현재 직업을 계속한다',fn:()=>{S.flags.retire14=true;return '지금의 일을 이어 간다.'}}]:[]),
  {t:'일을 내려놓고 새로운 생활을 시작한다',fn:()=>{retire14();return '배움과 취미, 시민 참여에 시간을 쓸 수 있다.'}},
  {t:'새 일자리를 찾아본다',fn:()=>{retire14();return {t:'새로운 일에 도전한다.',chain:[jobHuntEv()]}}}]};
-const hunt13=jobHuntEv;jobHuntEv=function(){const e=hunt13();if(S.epi){e.choices.slice(0,3).forEach((c,i)=>{const f=c.fn;c.fn=()=>{const r=f();S.flags.seniorJob=['공공 일자리','시니어 인턴','귀농'][i];return r}});e.choices.splice(3,0,{t:'작은 가게를 창업한다',req:()=>S.money>=2000,rq:'2,000만원 필요',fn:()=>{S.money-=2000;S.job={track:'startup',lv:0};S.xp=0;return '작은 가게를 열었다.'}})}return e};
+const hunt13=jobHuntEv;jobHuntEv=function(){const e=hunt13();if(S.epi){e.choices.slice(0,3).forEach((c,i)=>{const f=c.fn;c.fn=()=>{const r=f();S.flags.seniorJob=['공공 일자리','시니어 인턴','귀농'][i];return r}});e.choices.splice(3,0,{t:'작은 가게를 창업한다',req:()=>S.money>=2000,rq:'2,000만원 필요',fn:()=>{S.money-=2000;S.flags.seniorJob=null;S.job={track:'startup',lv:0};S.xp=0;return '작은 가게를 열었다.'}})}return e};
 const stage13=stage;stage=function(){return S.epi&&!S.pol&&S.flags.seniorJob?S.flags.seniorJob:stage13()};
 function daily14(){init14();const m=Math.floor(S.yf*12);if(![2,6,10].includes(m))return;const key=S.age+':'+m;if(S.daily14===key)return;S.daily14=key;const season={2:'봄',6:'여름',10:'가을'}[m];let pool=['동네 풍경을 바라보며 잠시 쉬었다.','오늘의 생각을 수첩에 적었다.','신문을 읽으며 세상 돌아가는 일을 살폈다.'];if(S.flags.military)pool=['개인 정비 시간을 보냈다.'];else if(S.pol)pool=['지역의 여러 의견을 살펴보았다.'];else if(working())pool.push('업무 일정을 정리했다.');else if(studying())pool.push('공부할 내용을 정리했다.');if(ptOn())pool.push('근무 일정을 확인했다.');if(S.married)pool.push('배우자와 일상 이야기를 나누었다.');if(S.kids)pool.push('자녀의 안부를 생각했다.');if(S.focus.some(x=>/study|read/.test(x)))pool.push('책을 펼쳐 공부했다.');if(S.epi)pool.push('지난 시간을 돌아보며 산책했다.');lg(season+' · '+pick(pool),0,'f');save()}
 const LIFE15=[[40, "삶의 방향을 돌아보다", "일과 관계, 배움 사이에서 무엇을 소중히 할까?", "올해의 목표를 다시 정한다", "지금의 생활을 유지한다"], [40, "동창회 초대", "학창 시절 친구들과 만날 기회가 생겼다.", "동창회에 참석한다", "혼자 추억을 돌아본다"], [40, "새로운 취미", "동네 문화센터에서 새로운 강좌를 연다.", "그림을 배운다", "산책을 즐긴다"], [40, "지역의 작은 문제", "동네 보행 환경에 개선이 필요하다.", "주민 의견을 모은다", "관련 정보를 살펴본다"], [40, "생활 속 배움", "도서관에서 공개 강연을 연다.", "강연에 참여한다", "관심 분야의 책을 읽는다"], [50, "건강한 생활", "생활 습관을 점검할 때가 되었다.", "가벼운 운동을 시작한다", "휴식 시간을 확보한다"], [50, "경험을 나누는 기회", "지역 청소년이 진로 이야기를 듣고 싶어 한다.", "경험을 나눈다", "응원의 편지를 쓴다"], [50, "새로운 도전", "오랫동안 관심 있던 분야를 배울 기회가 생겼다.", "새 강좌에 참여한다", "스스로 공부한다"], [50, "오래된 사진", "예전 사진을 정리하다 학창 시절을 떠올렸다.", "추억을 기록한다", "사진을 정리한다"], [50, "지역 문화 축제", "주민들이 함께 만드는 축제가 열린다.", "준비를 돕는다", "축제를 구경한다"], [60, "평생교육 교실", "지역 평생학습관에서 수강생을 모집한다.", "새 과목을 배운다", "도서관을 이용한다"], [60, "동네 봉사 활동", "공원 환경 정비에 참여할 주민을 모집한다.", "봉사에 참여한다", "다른 참여 방법을 알아본다"], [60, "가까운 여행", "가까운 곳에 가보고 싶은 장소가 있다.", "당일 여행을 계획한다", "동네를 산책한다"], [60, "디지털 생활", "새로운 디지털 서비스를 배울 기회가 있다.", "사용법을 배운다", "안전한 이용법을 읽는다"], [60, "나만의 정원", "작은 화분을 가꿀 수 있게 되었다.", "식물을 기른다", "공원을 방문한다"], [70, "세대 간 대화", "청년들과 지역의 미래를 이야기하는 자리가 열린다.", "경험을 나눈다", "청년들의 의견을 듣는다"], [70, "옛 학교의 풍경", "학창 시절을 떠올리게 하는 소식을 접했다.", "추억을 기록한다", "학교 주변을 둘러본다"], [70, "함께 읽는 책", "도서관에서 독서 모임을 연다.", "모임에 참여한다", "혼자 책을 읽는다"], [70, "지역의 역사", "지역 역사 자료를 모으는 활동이 열린다.", "자료 정리를 돕는다", "전시를 관람한다"], [70, "느긋한 오후", "여유로운 오후를 어떻게 보낼까?", "음악을 듣는다", "가볍게 산책한다"], [80, "나의 기억을 남기다", "지나온 삶에서 기억하고 싶은 순간이 있다.", "추억을 기록한다", "조용히 회고한다"], [80, "미래 세대에게", "다음 세대에 전하고 싶은 생각이 있다.", "경험을 나눈다", "응원 글을 남긴다"], [80, "소중한 일상", "오늘 하루를 나만의 방식으로 보내고 싶다.", "좋아하는 음악을 듣는다", "창밖 풍경을 감상한다"], [80, "변화한 세상", "어린 시절과 지금의 세상은 많이 달라졌다.", "변화를 기록한다", "새로운 이야기를 읽는다"], [80, "작은 감사", "지금까지의 삶에서 감사한 일을 떠올린다.", "감사의 글을 쓴다", "마음속으로 되새긴다"]];
-function scheduleLife14(){if(S.age<40||S.age>=S.deathAge||S.flags.military)return;const f=S.flags;f.lifeSeen15=f.lifeSeen15||[];if(f.lifeNext15===undefined)f.lifeNext15=S.age+R(1,3);if(S.age<f.lifeNext15)return;if(f.lifePlan15?.age!==S.age){const pool=LIFE15.map((v,i)=>({v,i})).filter(x=>x.v[0]===Math.min(80,Math.floor(S.age/10)*10)&&!f.lifeSeen15.includes(x.i));f.lifePlan15={age:S.age,id:pool.length&&ch(.6)?pick(pool).i:-1};if(f.lifePlan15.id<0)f.lifeNext15=S.age+1;save()}const i=f.lifePlan15.id;if(i<0||f.lifeSeen15.includes(i))return;const [age,title,txt,a,b]=LIFE15[i];SCHED.push({at:Math.max(.92,S.yf),e:{icon:'🌿',tag:'삶의 이야기',title,text:txt,when:()=>!f.lifeSeen15.includes(i)&&!S.flags.military,pre:()=>{f.lifeSeen15.push(i);f.lifeNext15=S.age+R(...(S.age<60?[5,8]:[4,6]));save()},choices:[a,b].map((t,j)=>({t,fn:()=>{fx(j?{happy:2}:{happy:2,civic:1});if(t==='경험을 나눈다')S.ach14.mentor=true;if(t==='추억을 기록한다')S.ach14.memo=true;lg(t,0,'f');return '나에게 의미 있는 시간을 보냈다.'}}))}})}
+function scheduleLife14(){if(S.age<40||S.age>=(S.deathAge??Infinity)||S.flags.military)return;const f=S.flags;f.lifeSeen15=f.lifeSeen15||[];if(f.lifeNext15===undefined)f.lifeNext15=S.age+R(1,3);if(S.age<f.lifeNext15)return;if(f.lifePlan15?.age!==S.age){const pool=LIFE15.map((v,i)=>({v,i})).filter(x=>x.v[0]===Math.min(80,Math.floor(S.age/10)*10)&&!f.lifeSeen15.includes(x.i));f.lifePlan15={age:S.age,id:pool.length&&ch(.6)?pick(pool).i:-1};if(f.lifePlan15.id<0)f.lifeNext15=S.age+1;save()}const i=f.lifePlan15.id;if(i<0||f.lifeSeen15.includes(i))return;const [age,title,txt,a,b]=LIFE15[i];SCHED.push({at:Math.max(.92,S.yf),e:{icon:'🌿',tag:'삶의 이야기',title,text:txt,when:()=>!f.lifeSeen15.includes(i)&&!S.flags.military,pre:()=>{f.lifeSeen15.push(i);f.lifeNext15=S.age+R(...(S.age<60?[5,8]:[4,6]));save()},choices:[a,b].map((t,j)=>({t,fn:()=>{fx(j?{happy:2}:{happy:2,civic:1});if(t==='경험을 나눈다')S.ach14.mentor=true;if(t==='추억을 기록한다')S.ach14.memo=true;lg(t,0,'f');return '나에게 의미 있는 시간을 보냈다.'}}))}})}
 function refundRegistration16(){if(EL.paid){S.money+=EL.dep;EL.paid=false}}
 function recommendation16(k,mode){const score=mode==='policy'?S.st.civic:S.network;return Math.max(.30,Math.min(.90,.30+S.fame*.003+score*.003+(k==='pres'?0:.12)))}
 function independent14(k){return {el:1,icon:'🤝',tag:'무소속 후보 등록 준비',title:'유권자의 추천을 모으자',text:'무소속 후보는 유권자의 추천을 받아야 한다. 대통령 선거는 실제로 5개 이상 시·도에서 각각 700명 이상, 총 3,500~6,000명의 추천이 필요하다. 게임에서는 이를 확률로 간소화한다.',choices:[['시민들과 정책 간담회를 연다','policy'],['자원봉사자와 추천 활동을 진행한다','network']].map(([t,m])=>({t,fn:()=>{if(ch(recommendation16(k,m))){EL.bonus+=.02;return '추천 요건을 충족하여 후보 등록을 마쳤다.'}refundRegistration16();CH=CH.filter(e=>!e.el);lg('무소속 후보 추천 요건 미충족',1);return '추천 요건을 충족하지 못했다. 이번 선거에는 등록하지 못했지만 다음 선거에 다시 도전할 수 있다.'}}))}}
 const ISSUE16={corp:'기업과 노동자의 상생',sme:'중소기업과 일자리',tech:'기술 인력 양성',skill:'기술 인력 양성',public:'행정 서비스 개선',teacher:'교육 격차',med:'지역 의료',law:'법률 지원과 권리 보호',startup:'창업 환경',ent:'문화·체육 지원',star:'문화·체육 지원',creator:'창작 환경',farmer:'농산물 유통',ngo:'시민 참여',politics:'지역 정책'};
-function politicsEligible16(){return S.age>=23&&S.age<=69&&S.age<S.deathAge&&!S.flags.military&&!S.flags.polRetired&&!S.flags.presWin&&S.pol<4}
-function schedulePolitics16(){if(!politicsEligible16())return;const f=S.flags;if(f.nextPolitics16===undefined)f.nextPolitics16=Math.max(23,S.age);if(S.age<f.nextPolitics16)return;if(f.politicsCount16>=5)return;if(f.party)return;SCHED.push({at:Math.max(.08,S.yf),e:{icon:'🏛️',tag:'시민 참여와 진로',title:()=>civilServant()?'공직 경험과 사회 참여':f.party?'지역 정책 활동 제안':'정치 참여 제안',text:()=>`관심을 가져 온 ${ISSUE16[S.job?.track]||'지역 일자리와 생활 환경'} 문제를 해결하기 위한 의견을 나눌 기회가 생겼다. ${civilServant()?'현재 직업을 유지하며 시민으로 참여하거나, 장래에 사직한 뒤 선거에 도전할 수 있다.':f.party?'정당의 정책 활동에 참여하거나 시민으로서 활동할 수 있다.':'가상의 정당에서 정책 활동과 입당을 제안했다. 무소속 활동이나 비정치적 참여도 가능하다.'}`,when:()=>politicsEligible16()&&S.age>=f.nextPolitics16,pre:()=>{f.nextPolitics16=S.age+7;f.politicsCount16=(f.politicsCount16||0)+1;save()},choices:()=>[...(!civilServant()&&!f.party?[{t:'가상 정당의 입당 안내를 살펴본다',fn:()=>({t:'정당 가입은 자유롭게 선택할 수 있다.',chain:[actEvent(ACTS.find(a=>a.id==='party'))]})}]:[]),{t:'앞으로 선거에 도전할 준비를 한다',fn:()=>{f.politicsInterest16=true;fx({civic:3,network:3,fame:2});return '지역 활동과 정책 공부를 시작했다. 정치 활동 메뉴에서 선거 일정과 대선 로드맵을 확인할 수 있다.'}},{t:'직업과 일상을 유지하며 시민으로 참여한다',fn:()=>{fx({civic:2,happy:2});return '현재 생활을 유지하며 사회문제에 관심을 갖기로 했다.'}},{t:'지금은 관심 없다',fn:()=> '지금의 삶에 집중하기로 했다.'}]}})}
+function politicsEligible16(){return S.age>=23&&S.age<=69&&S.age<(S.deathAge??Infinity)&&!S.flags.military&&!S.flags.polRetired&&!S.flags.presWin&&S.pol<4}
+function schedulePolitics16(){if(!politicsEligible16())return;const f=S.flags;if(f.nextPolitics16===undefined)f.nextPolitics16=Math.max(23,S.age);if(S.age<f.nextPolitics16)return;if(f.politicsCount16>=5)return;if(f.party)return;const offered=pick(PARTIES);SCHED.push({at:Math.max(.08,S.yf),e:{icon:'🏛️',tag:'시민 참여와 진로',title:()=>civilServant()?'공직 경험과 사회 참여':f.party?'지역 정책 활동 제안':'정치 참여 제안',text:()=>`관심을 가져 온 ${ISSUE16[S.job?.track]||'지역 일자리와 생활 환경'} 문제를 해결하기 위한 의견을 나눌 기회가 생겼다. ${civilServant()?'현재 직업을 유지하며 시민으로 참여하거나, 장래에 사직한 뒤 선거에 도전할 수 있다.':f.party?'정당의 정책 활동에 참여하거나 시민으로서 활동할 수 있다.':`${offered}에서 정책 활동과 입당을 제안했다. 무소속 활동이나 비정치적 참여도 가능하다.`}`,when:()=>politicsEligible16()&&S.age>=f.nextPolitics16,pre:()=>{f.nextPolitics16=S.age+7;f.politicsCount16=(f.politicsCount16||0)+1;save()},choices:()=>[...(!civilServant()&&!f.party?[{t:`${offered}의 입당 제안을 검토한다`,fn:()=>({t:'정당 가입은 자유롭게 선택할 수 있다.',chain:[{icon:'🎌',tag:'정당 가입',title:`${offered} 입당 제안`,text:`${offered}의 당원이 될까? 가입하지 않아도 시민 활동이나 무소속 출마가 가능하다.`,choices:[{t:`${offered}에 가입한다`,req:()=>canJoin48()&&!S.flags.party,rq:'현재 입당할 수 없는 신분입니다.',fn:()=>{if(!canJoin48()||S.flags.party)return '현재 입당할 수 없는 상태다.';return party48.choices(party48)[PARTIES.indexOf(offered)].fn()}},{t:'가입하지 않는다',fn:()=> '입당 제안을 정중히 거절했다.'}]}]})}]:[]),{t:'앞으로 선거에 도전할 준비를 한다',fn:()=>{f.politicsInterest16=true;fx({civic:3,network:3,fame:2});return '지역 활동과 정책 공부를 시작했다. 정치 활동 메뉴에서 선거 일정과 대선 로드맵을 확인할 수 있다.'}},{t:'직업과 일상을 유지하며 시민으로 참여한다',fn:()=>{fx({civic:2,happy:2});return '현재 생활을 유지하며 사회문제에 관심을 갖기로 했다.'}},{t:'지금은 관심 없다',fn:()=> '지금의 삶에 집중하기로 했다.'}]}})}
 
 
 const state13=actState;actState=function(a){if(a.id==='jobhunt'&&S.flags.seniorJob)return{ok:false,why:'현재 일자리부터 마무리하세요'};return state13(a)};
 const election13=elecDecide;elecDecide=function(k){const e=election13(k),cs=e.choices;e.choices=()=>cs().map((c,i)=>{if(i<2){const f=c.fn;c.fn=()=>{const a=ACTS.find(x=>x.id===({local:'runLocal',assembly:'runAsm',gov:'runGov',pres:'runPres'}[k]));if(!a||!actState(a).ok)return '현재 출마 조건을 충족하지 못했다.';return f()}}return c});return e};
-const result13=elecResult;elecResult=function(){const old=S.pol,r=result13();remember14();if(S.pol>old&&S.course){const e={icon:'🎓',tag:'학업 선택',title:'당선 이후 학업',text:'공직과 학업을 어떻게 조정할까요?',choices:[{t:'학업을 중단하고 공직에 집중한다',fn:()=>{S.course=null;if(training())S.job=null;return '학업을 중단했다.'}},{t:'학업을 보류하고 공직 종료 후 복귀한다',fn:()=>{S.flags.courseHold=true;return '학업을 보류했다.'}}]};if(!S.flags.presWin)r.chain=[e,...(r.chain||[])]}return r};
+const result13=elecResult;elecResult=function(){const old=S.pol,r=result13();remember14();if(S.pol>old&&S.course){const e={icon:'🎓',tag:'학업 선택',title:'당선 이후 학업',text:'공직과 학업을 어떻게 조정할까요?',choices:[{t:'학업을 중단하고 공직에 집중한다',fn:()=>{if(training())S.job=null;S.course=null;S.flags.courseHold=false;return '학업을 중단했다.'}},{t:'학업을 보류하고 공직 종료 후 복귀한다',fn:()=>{S.flags.courseHold=true;return '학업을 보류했다.'}}]};if(!S.flags.presWin)r.chain=[e,...(r.chain||[])]}return r};
 ACTS.push({id:'leaveParty15',cat:'pol',icon:'🚪',name:'정당 탈당',desc:'정당을 떠나 무소속으로 활동한다',show:()=>!!S.flags.party,open:()=>({icon:'🚪',title:'정당을 떠날까?',text:'탈당하면 당직과 공천 혜택을 잃지만 무소속으로 활동할 수 있다.',choices:[{t:'탈당한다',fn:()=>{S.flags.party=null;S.flags.partyRole=false;S.flags.partyLeader=false;S.flags.nominated=false;lg('정당 탈당',1);return '무소속으로 활동한다.'}},{t:'정당에 남는다',fn:()=> '당원으로 남는다.'}]})});
 ACTS.push({id:'retire14' ,cat:'self',icon:'🌅',name:'직업 은퇴',desc:'현재 일을 마무리하고 경력을 보존한다',show:()=>S.age>=40&&!S.pol&&(!!S.job||!!S.flags.seniorJob),open:()=>({icon:'🌅',title:'직업 은퇴',text:'현재 일을 마무리할까요?',choices:[{t:'은퇴한다',fn:()=>{retire14();return '직업 생활을 마쳤다.'}},{t:'계속 일한다',fn:()=> '현재 일을 계속한다.'}]})},
 {id:'polret14',cat:'pol',icon:'🏛️',name:'정계 은퇴',desc:'공직을 내려놓고 시민으로 돌아간다',show:()=>S.pol>0&&!S.flags.polRetired,run:()=>{remember14();S.flags.polRetired=true;S.pol=0;S.minister=false;return '정계에서 은퇴했다.'}},
@@ -2308,10 +2308,94 @@ ACTS.push({id:'retire14' ,cat:'self',icon:'🌅',name:'직업 은퇴',desc:'현�
 {id:'resume14',cat:'self',icon:'🎓',name:'학업 복귀',desc:'보류했던 학업을 다시 시작한다',show:()=>!!S.flags.courseHold&&!S.pol&&!!S.course,run:()=>{S.flags.courseHold=false;S.course.pause=-1;return '학업에 복귀했다.'}});
 const studying13=studying;studying=function(k){return !S.flags.courseHold&&studying13(k)};
 const student13=isStudent;isStudent=function(){return !S.flags.courseHold&&student13()};
-const ending13=getEnding;getEnding=function(){const id=ending13();if(['ordinary','worker','happy','lonely'].includes(id)){const best=Object.entries(S.history14||{}).sort((a,b)=>b[1].level-a[1].level)[0];if(best&&best[1].level===4)return best[0]==='politics'?'party':best[0]}return id};
+const ending13=getEnding;getEnding=function(){const id=ending13();if(['ordinary','worker','happy','lonely'].includes(id)){const best=Object.entries(S.history14||{}).sort((a,b)=>b[1].level-a[1].level)[0];if(best&&best[1].level===4)return best[0]==='politics'?'party':(END[best[0]]?best[0]:id)}return id};
 function achievements14(){init14();return [['직업의 달인',Object.values(S.history14).some(h=>h.level===4)],['시민 교실',S.qc>=10],['시민 참여',S.st.civic>=75],['행복한 삶',S.st.happy>=72],['경험 나눔',S.ach14.mentor],['인생 기록',S.ach14.memo],['정치 도전',S.peakPol>0]].filter(x=>x[1]).map(x=>x[0])}
 const end13=ending;ending=function(id){end13(id);const a=achievements14();let got={};try{got=JSON.parse(sGet('pres_ach14')||'{}')}catch(e){}a.forEach(x=>got[x]=true);sSet('pres_ach14',JSON.stringify(got));const el=$('#main .end');if(el)el.insertAdjacentHTML('beforeend',`<div class="sec"><h3>인생 업적 · ${a.length}개</h3>${a.join(' · ')||'나만의 인생을 살아냈다.'}<h3>직업 경력 기록</h3>${Object.entries(S.history14).map(([k,h])=>`${JOBS[k].titles[h.level]} · V1.4 기록 재직 ${h.years}년`).join('<br>')||'기록 없음'}</div>`)};
 const dex13=dexScreen;dexScreen=function(){dex13();let got={};try{got=JSON.parse(sGet('pres_ach14')||'{}')}catch(e){}$('#main .card').insertAdjacentHTML('beforeend','<h3>업적 도감</h3><div class="dex">'+['직업의 달인','시민 교실','시민 참여','행복한 삶','경험 나눔','인생 기록','정치 도전'].map(t=>`<div class="${got[t]?'':'lock'}">${got[t]?'🏅':'❔'} ${t}</div>`).join('')+'</div>')};
+
+
+/* V1.4.7: office transition, separate from lifetime political history. */
+const OFFICE47={1:'시의원',2:'국회의원',3:'시·도지사'};
+function leaveOffice47(n,r,reason='낙선'){
+  if(!OFFICE47[n])return r;
+  S.peakPol=Math.max(S.peakPol||0,n);S.pol=0;S.minister=false;
+  if(n===2)S.flags.exMP=true;
+  if(n===3){S.flags.exGov=true;S.flags.exGovAt=S.age}
+  S.flags.former47=n;S.flags.politicsInterest16=true;
+  S.flags.transition47={office:n,reason,age:S.age};
+  lg(`${OFFICE47[n]} 임기 종료 · 정치 경력 유지`,1);save();
+  return {...eventResult(r),chain:[...(eventResult(r).chain||[]),transition47()]};
+}
+function transition47(){const p=S.flags.transition47,n=p.office, name=OFFICE47[n];
+  const finish=(t,chain=[])=>{delete S.flags.transition47;save();return {t,chain}};
+  const previous=S.flags.lastCivilJob47||S.flags.prevJob;
+  const jobOK=()=>!S.job&&!S.course&&!S.flags.seniorJob&&S.age<=75;
+  return {icon:'🌧️',tag:'인생의 전환점',title:`${name}직을 떠나며`,text:`${p.reason}으로 공직을 마쳤다. 정치 경력은 남아 있지만 공직 소득은 끝났다. 앞으로 어떤 삶을 살아갈까?`,choices:[
+    ...(S.age<=75&&!S.flags.polRetired?[{t:'다음 선거를 준비한다',fn:()=>{S.flags.politicsInterest16=true;return finish('지역의 의견을 듣고 다음 선거를 준비한다.')}},
+    {t:'대통령 선거를 준비한다',fn:()=>finish('과거 정치 경력은 유지된다. 대선 로드맵에서 남은 조건을 확인하자.')},
+    ...(S.flags.party?[{t:'정당의 정책 연구와 당 활동에 집중한다',fn:()=>finish('당원으로 정책 활동을 이어 간다. 당직은 기존 조건을 충족하면 맡을 수 있다.')}]:[])]:[]),
+    ...(S.job&&!training()?[{t:'기존 직업으로 돌아간다',fn:()=>finish('보유하고 있던 직업에서 다시 일한다.')}]:[]),
+    ...(previous&&JOBS[previous.track]&&(!['public','teacher'].includes(previous.track)||!S.flags.party)&&!(previous.lv===0&&['med','law'].includes(previous.track))&&jobOK()?[{t:'이전 직업에 재취업을 시도한다',fn:()=>{if(ch(.45+S.network/250)){S.job={track:previous.track,lv:Math.max(previous.lv,careerLevel1414(previous.track))};startJob1414();S.xp=Math.max(previous.xp||0,careerXP1414(S.job.lv));noteWork();lg('이전 직업으로 재취업',1);return finish('이전 경력을 인정받아 다시 일하게 되었다.')}return finish('재취업에 실패했다. 다른 일자리를 찾아보자.',[jobHuntEv()])}}]:[]),
+    ...(jobOK()?[{t:'새로운 일자리를 찾는다',fn:()=>finish('새로운 직업에 도전한다.',[jobHuntEv()])},{t:'시민단체에서 일한다',fn:()=>{S.job={track:'ngo',lv:careerLevel1414('ngo')};startJob1414();S.xp=careerXP1414(S.job.lv);noteWork();lg('시민단체 활동가로 새 출발',1);return finish('시민단체에서 사회문제 해결에 힘쓴다.')}}]:[]),
+    ...(S.flags.courseHold&&S.course?[{t:'보류했던 학업에 복귀한다',fn:()=>{S.flags.courseHold=false;S.course.pause=-1;return finish('학업을 다시 시작한다.')}}]:[]),
+    {t:'시민으로 사회활동을 이어 간다',fn:()=>finish('정치 밖에서도 사회문제 해결에 참여한다.')},
+    {t:'정계에서 은퇴한다',fn:()=>{S.flags.polRetired=true;lg('정계 은퇴 선언',1);return finish('공직 도전을 마치고 새로운 삶을 살아간다.')}}]};
+}
+const reelect46=reelect;reelect=function(...args){const r=reelect46(...args);return S.flags.exMP&&S.pol===2?leaveOffice47(2,r):r};
+const govRe46=govRe;govRe=function(){const r=govRe46();return S.flags.exGov&&S.pol===3?leaveOffice47(3,r):r};
+const govOut46=govOut;govOut=function(...args){return leaveOffice47(3,govOut46(...args),'퇴임')};
+const asm47=SCRIPT.find(e=>e.id==='reelect'),asmChoices47=asm47.choices;
+asm47.choices=()=>asmChoices47().map((c,i)=>i===2?{...c,fn:()=>leaveOffice47(2,c.fn(),'불출마')}:c);
+const result46=elecResult;elecResult=function(){const n=S.pol,k=EL.k,r=result46();if(n&&n<4&&ELEC[k].pol===n&&(/낙선했다|선거는 패배/.test(r.t)))return leaveOffice47(n,r);return r};
+function renewal47(){const n=S.pol,k=n===2?'assembly':n===3?'gov':'local';if(!OFFICE47[n]||S.flags.presWin||S.flags.polRetired||nextElec(k)!==0||S.lastElec[k]===S.age)return null;
+ if(n===2||n===3){const e=SCRIPT.find(x=>x.id===(n===2?'reelect':'gov_re'));return {...e,when:()=>S.pol===n&&S.lastElec[k]!==S.age,choices:()=>S.age>75?[{t:'임기를 마치고 물러난다',fn:()=>{S.lastElec[k]=S.age;return leaveOffice47(n,'게임 내 출마 연령 상한에 도달했다.','퇴임')}}]:e.choices()}}
+ return {id:'localRenew47',rep:true,icon:'🗳️',tag:'지방선거',title:'시의원 임기를 마치며',text:'다시 지방선거가 다가왔다. 지역 주민의 평가를 받을까?',when:()=>S.pol===1&&S.lastElec.local!==S.age,choices:()=>[
+ ...(S.age<=75?[{t:'재선에 도전한다',fn:()=>{S.lastElec.local=S.age;const p=Math.max(.04,Math.min(.85,.5+(power()-ELEC.local.diff)/32+partyBonus('local')));const {my,opp,win}=countElectionVotes(p,true);const html=voteBars(my,opp);if(win){fx({fame:5,network:4,happy:6});lg(`시의원 재선 성공 (득표율 ${my}%)`,1);return {t:'시의원 재선에 성공했다.',html}}fx({fame:-4,happy:-8});lg(`시의원 낙선 (득표율 ${my}%)`,1);return leaveOffice47(1,{t:'시의원 재선에 실패했다.',html})}}]:[]),
+ {t:'이번 임기를 마치고 물러난다',fn:()=>{S.lastElec.local=S.age;return leaveOffice47(1,'시의원 임기를 마쳤다.','불출마')}}]};
+}
+const startYear46=yearStart;yearStart=function(resume){startYear46(resume);SCHED=SCHED.filter(x=>!['reelect','gov_re','localRenew47'].includes(x.e.id));const e=renewal47();if(e)SCHED.unshift({at:0,e});};
+const stage46=stage;stage=function(){const t=stage46();const n=S.flags.former47||(!S.pol&&S.flags.exGov?3:!S.pol&&S.flags.exMP?2:0);return !S.pol&&n&&OFFICE47[n]?`전 ${OFFICE47[n]} · ${t}`:t};
+const startGame46=startGame;startGame=function(){startGame46();if(S.flags.transition47&&!ENDING)openModal(transition47())};
+const govAct47=ACTS.find(a=>a.id==='runGov'),govShow47=govAct47.show;govAct47.show=()=>govShow47()||(!S.pol&&(S.peakPol||0)>=1&&(!S.flags.exGov||S.age-(S.flags.exGovAt||0)>=4));
+
+/* V1.4.8: public-service career transition and eligibility guards. */
+function canJoin48(){return S.age>=16&&!civilServant()&&!S.flags.military&&!S.flags.polRetired&&!S.flags.presWin}
+const party48=ACTS.find(a=>a.id==='party');
+party48.show=()=>!S.flags.party&&canJoin48();party48.req=canJoin48;
+const partyChoices48=party48.choices;
+party48.choices=a=>partyChoices48(a).map((c,i)=>i<PARTIES.length?{...c,req:canJoin48,rq:'현재 입당할 수 없는 신분입니다.',fn:()=>canJoin48()?c.fn():'현재 입당할 수 없는 신분입니다.'}:c);
+for(const id of ['recruit','o_nominate']){const e=SCRIPT.find(x=>x.id===id),w=e.when;e.when=()=>!civilServant()&&!S.flags.polRetired&&!S.flags.military&&w();}
+function publicTarget48(){if(!civilServant()||!working()||!politicsEligible16()||S.pol||S.age>69)return null;
+ const years=S.age-(S.flags.jobStart??S.age);
+ if(S.age>=30&&years>=5&&S.fame>=40&&S.network>=35&&S.st.civic>=45&&nextElec('assembly')<=1)return 'assembly';
+ if(S.age>=25&&years>=3&&S.fame>=25&&S.network>=25&&S.st.civic>=35&&nextElec('local')<=1)return 'local';return null;}
+function publicOffer48(k){const seat=ELEC[k].seat,teacher=S.job.track==='teacher';return {icon:teacher?'🏫':'🏛️',tag:'인생의 전환점',title:teacher?'교단에서 정치로':'행정가에서 정치인으로',text:`직업 경험과 지역사회의 신뢰를 바탕으로 ${seat} 선거에 도전해 볼 것을 제안받았다. 재직 중 입당은 할 수 없으며 사직 여부는 직접 결정한다.`,choices:[
+ {t:'정당을 통한 출마를 검토한다',fn:()=>({t:'사직 여부를 먼저 확인한다.',chain:[publicConfirm48(k,true)]})},
+ {t:'무소속 출마를 검토한다',fn:()=>({t:'사직 여부를 먼저 확인한다.',chain:[publicConfirm48(k,false)]})},
+ {t:'현재 직업을 유지한다',fn:()=> '현재 직업에서 경험을 더 쌓기로 했다.'}]};}
+function publicConfirm48(k,party){return {icon:'📋',title:'사직 여부 확인',text:'사직하면 기존 직업 소득이 중단된다. 선거 당선은 보장되지 않으며 재취업도 자동으로 이루어지지 않는다.',choices:[{t:'사직하고 선거를 준비한다',fn:()=>{if(!civilServant()||!working()||S.flags.polRetired)return '현재 신분이 달라져 진행할 수 없다.';remember14();S.flags.lastCivilJob47={...S.job,xp:S.xp};S.flags.prevJob={...S.job};S.job=null;S.xp=0;S.flags.politicsInterest16=true;S.polOpen=true;lg('정계 진출 준비를 위해 사직',1);const chain=party?[actEvent(party48)]:[];chain.push(publicGuide48(k));return {t:'사직했다. 선거 일정과 자금 조건을 확인하자.',chain}}},{t:'취소하고 계속 근무한다',fn:()=> '기존 직업을 유지한다.'}]};}
+function publicGuide48(k){const a=ACTS.find(x=>x.id===(k==='local'?'runLocal':'runAsm'));return {icon:'🗳️',title:'선거 준비',text:()=>`${ELEC[k].seat} 선거까지 ${nextElec(k)}년. 정치 활동 메뉴에서 출마 조건을 확인할 수 있다.`,choices:()=>[...(actState(a).ok?[{t:'이번 선거 출마를 검토한다',fn:()=>({t:'출마 및 기탁금 조건을 확인한다.',chain:[elecDecide(k)]})}]:[]),{t:'다음 기회를 준비한다',fn:()=> '선거 준비를 이어 간다.'}]};}
+const scheduleOld48=schedulePolitics16;
+schedulePolitics16=function(){const f=S.flags;if(civilServant()){const k=publicTarget48();if(!k||(f.publicCount48||0)>=3||S.age<(f.publicNext48||0))return;if(f.publicPlan48?.age!==S.age){f.publicPlan48={age:S.age,k,ok:ch(k==='local'?.6:.5)};save()}if(!f.publicPlan48.ok)return;const e=publicOffer48(k);e.when=()=>publicTarget48()===k&&S.age>=(f.publicNext48||0);e.pre=()=>{f.publicCount48=(f.publicCount48||0)+1;f.publicNext48=S.age+4;save()};SCHED.push({at:Math.max(.08,S.yf),e});return;}
+ const before=SCHED.length;scheduleOld48();for(const item of SCHED.slice(before)){const e=item.e,w=e.when;e.when=()=>!f.party&&!civilServant()&&canJoin48()&&(!w||w());}}
+
+
+function careerXP1414(lv){return [0,3,7,12,18][lv]||0}
+function careerLevel1414(tr,base=0){
+ const h=S.history14?.[tr], yrs=h?.years||0;
+ // Regulated professions and entrepreneurial ranks cannot be awarded by age or political office.
+ if(!['corp','sme','tech','ngo'].includes(tr))return base;
+ let lv=Math.max(base,yrs>=10?2:yrs>=3?1:0,yrs>=1?Math.min(3,h?.level||0):0);
+ if(['corp','sme','ngo'].includes(tr)&&(S.peakPol||0)>=2)lv=Math.max(lv,1);
+ return Math.min(3,lv);
+}
+function startJob1414(){S.flags.jobTrack=S.job.track;S.flags.jobStart=S.age;S.flags.jobStart1414=S.age;}
+function tenure1414(){return working()?Math.max(0,S.age-(S.flags.jobStart1414??S.flags.jobStart??S.age)):0}
+function transfer1414(xp,promotion){remember14();if(promotion&&S.job.lv<3&&tenure1414()>=5)S.job.lv++;S.xp=Math.max(S.xp+xp,careerXP1414(S.job.lv));startJob1414();remember14();lg('새 직장으로 이직',1);}
+for(const [id,years] of [['c_corp',3],['c_sme',7],['c_teacher',2],['midlife',5]]){const e=SCRIPT.find(x=>x.id===id),w=e.when;e.when=()=>w()&&tenure1414()>=years;}
+{const e=RA.find(x=>x.id==='offer'),w=e.when;e.when=()=>w()&&tenure1414()>=3;}
+const track1414=trackPath;trackPath=function(){const old=S.flags.jobTrack;track1414();if(old!==S.flags.jobTrack)S.flags.jobStart1414=S.age;};
+const hunt1414=jobHuntEv;jobHuntEv=function(){const e=hunt1414();if(!S.epi&&!S.job&&(S.peakPol||0)>=2)e.choices.unshift({t:'기업의 정책·대외협력 분야에 지원한다',fn:()=>tryJob('corp',.45+S.network/250)});return e;};
 
 $('#fbbtn').onclick=openFeedback;$('#glbtn').onclick=openGloss;
 titleScreen();
