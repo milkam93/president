@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>태어난 김에 대통령까지</title>
+<meta name="claude:search" content="중학교 1학년부터 대통령 선거까지 이어지는 선택형 인생 시뮬레이션 게임입니다. 능력치를 키우고 선택을 이어 가며 대한민국의 선거, 헌법, 기본권, 민주주의를 퀴즈와 이야기로 배웁니다. 텍스트 어드벤처와 육성 게임에 가깝고, 여러 엔딩과 엔딩 도감이 있습니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -593,7 +594,7 @@ E.result={el:1,icon:'📺',tag:'개표 방송',title:'운명의 개표',text:'�
 function voteBars(my,opp){return`<div class="votes"><div class="vr"><span>${S.name}</span><div class="vt"><div class="vf me" style="--w:${my}%"></div></div><b>${my}%</b></div><div class="vr"><span>상대 후보</span><div class="vt"><div class="vf op" style="--w:${opp}%"></div></div><b>${opp}%</b></div></div>`}
 function elecResult(){const k=EL.k,c=ELEC[k];
   if(EL.bribe){if(ch(.65)){fx({fame:-20,civic:-5,happy:-12});S.flags.criminal=true;lg(`${c.seat} 선거 중 금품 살포 적발`,1);
-      return{t:'개표가 시작되기도 전에 속보가 떴다. <b>“후보 측 금품 살포 정황, 선관위 고발”</b>. 선거는 패배했고, 공직선거법 위반으로 재판에 넘겨졌다.',chain:[qz('bribe','공직선거법')]}}
+      return{t:'개표가 시작되기도 전에 속보가 떴다. <b>“후보 측 금품 살포 정황, 선관위 고발”</b>. 선거는 패배했고, 결국 재판에 넘겨졌다.',chain:[qz('bribe','공직선거법')]}}
     EL.bonus+=.1;S.scandal++}
   EL.bonus+=partyBonus(k);if(EL.spent)S.money+=EL.spent;const p=Math.max(.04,Math.min(k==='pres'?.55:.85,.5+(power()-c.diff)/32+EL.bonus));const win=ch(p);
   const my=win?50+R(1,11):50-R(1,14),others=R(1,4),opp=100-my-others;
@@ -798,9 +799,9 @@ const SCRIPT=[
   {t:'제안을 받아들여 정치에 뛰어든다',fn:()=>{S.polOpen=true;S.flags.party=S.flags.party||pick(PARTIES);S.prevJob=S.job;S.job={track:'politics',lv:2};S.xp=7;fx({fame:5,network:5});lg('정당 인재 영입으로 정치 입문',1);return'기자회견을 열어 정치 입문을 선언했다. 이제 다음 총선을 준비한다.'}},
   {t:'지금 하는 일에 집중하겠다며 정중히 거절한다',fn:()=>{S.flags.recNo=S.age;fx({happy:2});return'“제 자리에서 사회에 기여하겠습니다.” 정중히 거절했다.'}},
  ]},
-{id:'minister',p:()=>.3,when:()=>S.pol===2&&!S.minister&&S.age>=40&&S.fame>=50,icon:'🏢',tag:'국무위원',title:'장관 후보자 지명',text:'대통령실에서 연락이 왔다. 장관 후보자로 지명하고 싶다는 것이다. 장관이 되려면 먼저 국회 <b>인사청문회</b>를 거쳐야 한다.',choices:()=>[
-  {t:'지명을 수락하고 인사청문회에 선다',fn:()=>{if(S.scandal>0&&ch(.7)){fx({fame:-15,happy:-10});lg('장관 후보자 낙마',1);return{t:'청문회에서 과거 선거 비리 의혹이 집중 추궁됐다. 결국 후보자에서 스스로 물러났다.',chain:[qz('hearing','인사청문회')]}}
-    S.minister=true;fx({fame:10,network:6,intel:2});lg('장관 임명',1);return{t:'날카로운 질문에도 성실하게 답했다. 청문회를 통과해 장관으로 임명되었다. 이제 한 부처를 책임진다.',chain:[qz('hearing','인사청문회')]}}},
+{id:'minister',p:()=>.3,when:()=>S.pol===2&&!S.minister&&S.age>=40&&S.fame>=50,icon:'🏢',tag:'국무위원',title:'장관 후보자 지명',text:'대통령실에서 연락이 왔다. 장관 후보자로 지명하고 싶다는 것이다. 장관이 되려면 먼저 국회 앞에서 <b>자질과 도덕성을 검증</b>받아야 한다.',choices:()=>[
+  {t:'지명을 수락하고 국회의 검증을 받는다',fn:()=>{if(S.scandal>0&&ch(.7)){fx({fame:-15,happy:-10});lg('장관 후보자 낙마',1);return{t:'국회의 검증 과정에서 과거 선거 비리 의혹이 집중 추궁됐다. 결국 후보자에서 스스로 물러났다.',chain:[qz('hearing','인사청문회')]}}
+    S.minister=true;fx({fame:10,network:6,intel:2});lg('장관 임명',1);return{t:'날카로운 질문에도 성실하게 답했다. 국회의 검증을 통과해 장관으로 임명되었다. 이제 한 부처를 책임진다.',chain:[qz('hearing','인사청문회')]}}},
   {t:S.flags.exMP||S.pol!==2?'지금은 때가 아니라며 정중히 고사한다':'국회에 남겠다며 고사한다',fn:()=>({t:S.flags.exMP||S.pol!==2?'다음 선거를 준비하며 지역 활동에 집중하기로 했다.':'의정 활동에 집중하기로 했다.',chain:[qz('hearing','인사청문회')]})},
  ]},
 
@@ -1037,7 +1038,7 @@ const SCRIPT=[
   {t:'형제자매와 돌아가며 돌본다',fn:()=>{fx({social:2,happy:-1,money:-400});return'가족회의 끝에 역할을 나눴다.'}},
  ]},
 {id:'pen',when:()=>S.age>=53&&S.age<=59,icon:'🧓',tag:'노후 준비',title:'은퇴 준비',text:'은퇴가 가까워졌다. 노후를 어떻게 준비할까?',choices:[
-  {t:'국민연금과 개인연금을 꼼꼼히 정리한다',fn:()=>{fx({intel:2,happy:2,money:500});return{t:'예상 연금액을 확인하고 노후 계획을 세웠다.',chain:[qz('pension','사회보장제도')]}}},
+  {t:'노후에 받을 소득을 꼼꼼히 정리한다',fn:()=>{fx({intel:2,happy:2,money:500});return{t:'예상 노후 소득을 확인하고 노후 계획을 세웠다.',chain:[qz('pension','사회보장제도')]}}},
   {t:'은퇴 후 할 일을 미리 배운다',fn:()=>{fx({intel:3,happy:3});return{t:'자격증을 따며 제2의 인생을 준비했다.',chain:[qz('pension','사회보장제도')]}}},
   {t:'아직은 일에만 집중한다',fn:()=>{fx({money:800,health:-2});return{t:'일이 곧 노후 대비라고 생각했다.',chain:[qz('pension','사회보장제도')]}}},
  ]},
