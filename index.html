@@ -364,7 +364,6 @@ body:has(.welcome){background:#a9deff;isolation:isolate} body:has(.welcome)::bef
   <div id="focus"></div>
   <div id="acts"></div>
   <div id="main"></div>
-  <footer id="lastmod">최종 수정 · 2026.12.15 11:06</footer>
 </div>
 <div id="modal"><div class="mbk"></div><div class="mcard" id="mcard" role="dialog" aria-modal="true" aria-labelledby="mt"></div></div>
 <div id="flash"></div>
@@ -2067,8 +2066,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#glm').classList
 
 /* ================= 의견 보내기 ================= */
 const VERSION='V1.2';
-const LAST_UPDATED='2026.12.15 11:06';
-{const lm=document.getElementById('lastmod');if(lm)lm.textContent='최종 수정 · '+LAST_UPDATED}
+const LAST_UPDATED='2026.12.15 11:13';
 const FEEDBACK_EMAIL='';   // 받을 이메일 주소를 넣으면 ‘메일로 보내기’ 버튼이 생겨요
 const FEEDBACK_FORM='';    // 구글 설문지 등 주소를 넣으면 ‘설문지 열기’ 버튼이 생겨요
 const FEEDBACK_ENDPOINT='https://script.google.com/macros/s/AKfycbw1KmJA9uoX-T3yI9omrEjOrO_JyrUO-Z3XyVZgK1cl4iIN7TOP61wpO1ULG7-hPw/exec';   // ← 구글 Apps Script 웹 앱 주소(https://script.google.com/macros/s/.../exec)를 따옴표 안에 붙여 넣으세요
@@ -2130,24 +2128,34 @@ function titleScreen(){S=null;renderHUD();const sv=sGet(SAVE);let got={};try{got
    <h1>태어난김에 <span>대통령까지</span></h1>
    <p>중학교 반장 선거부터 대통령 선거까지!<br>퀴즈를 풀고 진로와 공약을 선택하며 나만의 인생을 만들어 가는 게임이에요.</p>
    <div class="tbtns"><button class="btn" id="nw">새 인생 시작하기</button>${sv?'<button class="btn ghost" id="ld">이어서 하기</button>':''}<button class="btn ghost" id="dx">엔딩 도감 (${Object.keys(got).length}/${Object.keys(END).length})</button></div>
-   <div class="meta">한 번의 인생은 약 30분이에요. 진행 상황은 이 브라우저에 자동 저장됩니다.</div></div>`;
+   <div class="meta">한 번의 인생은 약 30분이에요. 진행 상황은 이 브라우저에 자동 저장됩니다.</div></div><footer id="lastmod">최종 수정 · ${LAST_UPDATED}</footer>`;
   $('#nw').onclick=createScreen;$('#dx').onclick=dexScreen;
   try{const cv=document.querySelector('#main .ptitle'),c=cv&&cv.getContext?cv.getContext('2d'):null;if(c){c.imageSmoothingEnabled=false;
     SCENES.title(c,22);if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))playScene(cv,'title')}}catch(err){console.warn('기본 픽셀 그림으로 표시합니다.',err)}
   if(sv)$('#ld').onclick=()=>{try{S=JSON.parse(sv);resumeGame()}catch(e){sDel(SAVE);titleScreen()}}}
 
-function createScreen(){renderHUD();let g='m',t=null;
+function createScreen(){renderHUD();let g=null,t=null;
   const NM=['김민준','박지호','정우진','조현우','한도윤','오시우'],NF=['이서연','최하은','강지유','윤서아','임채원','신예린'];
   const T=[['intel','📚','총명함','지능 +12'],['health','💪','튼튼함','체력 +12'],['social','🤝','붙임성','사교 +12'],['civic','⚖️','정의감','시민의식 +12']];
   $('#main').innerHTML=`<div class="card ev"><span class="tag">새 인생</span><h2>어떤 사람으로 태어날까?</h2>
-   <div class="field"><label for="nm">이름</label><div class="nrow"><input id="nm" maxlength="8" value="${pick(NM)}" autocomplete="off"><button class="btn ghost" id="rnd">무작위</button></div></div>
-   <div class="field"><label>성별</label><div class="seg"><button class="opt on" data-g="m">남자</button><button class="opt" data-g="f">여자</button></div></div>
+   <div class="field"><label for="nm">이름</label><div class="nrow"><input id="nm" maxlength="8" value="" autocomplete="off"><button class="btn ghost" id="rnd">무작위</button></div></div>
+   <div class="field"><label>성별</label><div class="seg"><button class="opt" data-g="m" aria-pressed="false">남자</button><button class="opt" data-g="f" aria-pressed="false">여자</button></div></div>
    
    <p class="tx" style="font-size:14px;color:var(--muted)">태어날 지역과 집안 형편은 무작위로 정해져요. 인생은 원래 그런 거니까요.</p>
+   <div id="entryMsg" role="alert" style="font-size:14px"></div>
    <div class="next"><button class="btn" id="born">태어나기</button></div></div>`;
-  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{g=b.dataset.g;document.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on',x===b))});
-  $('#rnd').onclick=()=>{g=Math.random()<.5?'m':'f';$('#nm').value=pick(g==='m'?NM:NF);document.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on',x.dataset.g===g))};
-  $('#born').onclick=()=>{const n=($('#nm').value||'').trim()||pick(g==='m'?NM:NF);newState(n,g,t);birthScreen()};toTop()}
+  const nm=$('#nm'),msg=$('#entryMsg'),opts=document.querySelectorAll('[data-g]');
+  function choose(v){g=v;msg.textContent='';opts.forEach(b=>{const on=b.dataset.g===g;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))})}
+  opts.forEach(b=>b.onclick=()=>choose(b.dataset.g));
+  nm.oninput=()=>{msg.textContent=''};
+  $('#rnd').onclick=()=>{choose(Math.random()<.5?'m':'f');nm.value=pick(g==='m'?NM:NF)};
+  $('#born').onclick=()=>{
+    const n=nm.value.trim();
+    if(!n){msg.textContent='이름을 입력해 주세요.';nm.focus();return}
+    if(/[<>&]/.test(n)){msg.textContent='이름에서 <, >, & 기호를 빼 주세요.';nm.focus();return}
+    if(!g){msg.textContent='성별을 선택해 주세요.';opts[0].focus();return}
+    newState(n,g,t);birthScreen()
+  };toTop()}
 
 const GIFT={intel:['공부 머리','책상에 오래 앉아 있지 않아도 이해가 빠르다'],health:['운동 신경','취미로 몸을 움직이기만 해도 체력이 잘 유지된다'],social:['친화력','누구와도 금방 친해진다'],civic:['공동체 감각','남의 일을 내 일처럼 여긴다']};
 function giftHtml(){return`<span class="note">🧬 이번 인생의 타고난 성장: <b>${LBL[S.gift]} ⭐</b>(${GIFT[S.gift][0]}: ${GIFT[S.gift][1]}. 집중하지 않아도 조금씩 오른다), <b>${LBL[S.gift2]} ✦</b>(잘 떨어지지 않는다). ${['intel','health','social','civic'].filter(k=>S.apt[k]<1).map(k=>LBL[k]).join(', ')}은(는) 노력한 만큼 조금 덜 오른다.</span>`}
