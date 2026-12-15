@@ -598,13 +598,22 @@ function stratEv(){const picks=shuffle(STRATS.filter(s=>!s.show||s.show())).slic
   return{el:1,icon:'🚩',tag:'선거운동',title:'선거운동 전략',text:'남은 기간은 2주. 어디에 힘을 쏟을까?',
     choices:[...picks,{t:'✉️ 유권자들에게 몰래 돈봉투를 돌린다',fn:()=>{EL.bribe=true;fx({civic:-8});return'불안한 마음으로 봉투를 건넸다. 이 선택이 어떤 결과를 가져올지는 아무도 모른다.'}}]}}
 E.result={el:1,icon:'📺',tag:'개표 방송',title:'운명의 개표',text:'투표가 끝나고 개표 방송이 시작됐다. 캠프 사무실에 모인 사람들 모두 숨을 죽이고 화면을 바라본다.',choices:[{t:'결과를 확인한다',fn:()=>elecResult()}]};
-function voteBars(my,opp){return`<div class="votes"><div class="vr"><span>${S.name}</span><div class="vt"><div class="vf me" style="--w:${my}%"></div></div><b>${my}%</b></div><div class="vr"><span>상대 후보</span><div class="vt"><div class="vf op" style="--w:${opp}%"></div></div><b>${opp}%</b></div></div>`}
+// 기존 난이도를 유지하고, 접전에서는 기타 후보 몫을 제한해 동률과 역전을 방지한다.
+function countElectionVotes(p,repeat=false){
+  const leading=ch(p);
+  const my=leading?50+R(1,repeat?10:11):50-R(1,repeat?12:14);
+  const limit=repeat?3:4;
+  const others=R(1,leading?limit:Math.min(limit,99-2*my));
+  const opp=100-my-others;
+  return {my,opp,others,win:my>opp};
+}
+function voteBars(my,opp){return`<div class="votes"><div class="vr"><span>${S.name}</span><div class="vt"><div class="vf me" style="--w:${my}%"></div></div><b>${my}%</b></div><div class="vr"><span>상대 후보</span><div class="vt"><div class="vf op" style="--w:${opp}%"></div></div><b>${opp}%</b></div><div class="vr"><span>기타 후보</span><div class="vt"><div class="vf op" style="--w:${100-my-opp}%"></div></div><b>${100-my-opp}%</b></div></div>`}
 function elecResult(){const k=EL.k,c=ELEC[k];
   if(EL.bribe){if(ch(.65)){fx({fame:-20,civic:-5,happy:-12});S.flags.criminal=true;lg(`${c.seat} 선거 중 금품 살포 적발`,1);
       return{t:'개표가 시작되기도 전에 속보가 떴다. <b>“후보 측 금품 살포 정황, 선관위 고발”</b>. 선거는 패배했고, 결국 재판에 넘겨졌다.',chain:[qz('bribe','공직선거법')]}}
     EL.bonus+=.1;S.scandal++}
-  EL.bonus+=partyBonus(k);if(EL.spent)S.money+=EL.spent;const p=Math.max(.04,Math.min(k==='pres'?.55:.85,.5+(power()-c.diff)/32+EL.bonus));const win=ch(p);
-  const my=win?50+R(1,11):50-R(1,14),others=R(1,4),opp=100-my-others;
+  EL.bonus+=partyBonus(k);if(EL.spent)S.money+=EL.spent;const p=Math.max(.04,Math.min(k==='pres'?.55:.85,.5+(power()-c.diff)/32+EL.bonus));
+  const {my,opp,win}=countElectionVotes(p);
   const html=voteBars(my,opp);
   if(win){if(S.flags.exGov&&c.pol<3){S.pol=c.pol;S.flags.exGov=false}else S.pol=Math.max(S.pol,c.pol);if(k==='gov'){S.pol=3;S.govTerms=1;S.flags.exGov=false;S.minister=false;S.flags.exMP=true};fx({fame:c.pol===4?20:c.pol===2?10:6,network:6,happy:10});lg(`${c.seat} 당선 (득표율 ${my}%)`,1);
     if(k==='assembly'){S.flags.exMP=false;S.terms=(S.terms||0)+1}
@@ -1157,13 +1166,13 @@ function elecNotice(){const map={pres:'runPres',assembly:'runAsm',local:'runLoca
     return Object.assign(elecDecide(k),{when:()=>S.lastElec[k]!==S.age&&nextElec(k)===0})}return null}
 function termName(){const t=S.terms||1;return t===1?'초선 ':t===2?'재선 ':t+'선 '}
 function reelect(adj,label,extra){S.lastElec.assembly=S.age;const p=Math.max(.15,Math.min(.88,.5+(power()-ELEC.assembly.diff)/32+.1+adj-S.scandal*.1));
-  const win=ch(p),my=win?50+R(1,10):50-R(1,12),html=voteBars(my,100-my-R(1,3));
+  const {my,opp,win}=countElectionVotes(p,true),html=voteBars(my,opp);
   if(win){S.terms=(S.terms||1)+1;fx(Object.assign({fame:5,network:4,happy:6},extra||{}));lg(`${label}, ${S.terms===2?'재선':S.terms+'선'} 성공 (득표율 ${my}%)`,1);
     return{t:`<b>당선!</b> ${S.terms===2?'재선':S.terms+'선'} 국회의원이 되었다. 다선 의원으로서 당과 국회에서 목소리가 커졌다.`,html}}
   S.flags.exMP=true;fx({fame:-4,happy:-8});lg(`${label} 낙선 (득표율 ${my}%)`,1);return{t:'아쉽게 낙선했다. 이제 ‘전 국회의원’이다. 다음 총선에서 다시 도전할 수 있다.',html}}
 function govOut(lgt,t){S.lastElec.gov=S.age;S.flags.exGov=true;S.flags.exGovAt=S.age;lg(lgt,1);return t}
 function govRe(){S.lastElec.gov=S.age;const p=Math.max(.15,Math.min(.88,.5+(power()-ELEC.gov.diff)/32+.12-S.scandal*.1));
-  const win=ch(p),my=win?50+R(1,10):50-R(1,12),html=voteBars(my,100-my-R(1,3));
+  const {my,opp,win}=countElectionVotes(p,true),html=voteBars(my,opp);
   if(win){S.govTerms=(S.govTerms||1)+1;fx({fame:5,network:3,happy:5});lg(`시·도지사 ${S.govTerms}선 성공 (득표율 ${my}%)`,1);return{t:`<b>당선!</b> ${S.govTerms}선 시·도지사가 되었다.${S.govTerms>=3?' 다만 이번이 계속해서 맡을 수 있는 마지막 임기다.':''}`,html}}
   S.flags.exGov=true;S.flags.exGovAt=S.age;fx({fame:-4,happy:-8});lg(`시·도지사 재선 실패 (득표율 ${my}%)`,1);return{t:'아쉽게 낙선했다. 이제 ‘전 시·도지사’다.',html}}
 function partyBonus(k){if(k==='pres')return(S.minister?.04:0)+(S.pol===3?.03:0)+(S.flags.partyLeader?.04:0)+Math.min(.06,((S.terms||1)-1)*.02);return(S.flags.party?(S.flags.partyRole?.06:.03):-.06)+(k==='local'&&S.flags.nominated?.06:0)+(k==='local'&&S.flags.localRole?.03:0)}
