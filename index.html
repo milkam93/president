@@ -2164,7 +2164,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#glm').classList
 
 /* ================= 의견 보내기 ================= */
 const VERSION='V1.2';
-const LAST_UPDATED='2026.12.15 14:46';
+const GAME_VERSION='V1.4.15';
 const FEEDBACK_EMAIL='';   // 받을 이메일 주소를 넣으면 ‘메일로 보내기’ 버튼이 생겨요
 const FEEDBACK_FORM='';    // 구글 설문지 등 주소를 넣으면 ‘설문지 열기’ 버튼이 생겨요
 const FEEDBACK_ENDPOINT='https://script.google.com/macros/s/AKfycbw1KmJA9uoX-T3yI9omrEjOrO_JyrUO-Z3XyVZgK1cl4iIN7TOP61wpO1ULG7-hPw/exec';   // ← 구글 Apps Script 웹 앱 주소(https://script.google.com/macros/s/.../exec)를 따옴표 안에 붙여 넣으세요
@@ -2226,7 +2226,7 @@ function titleScreen(){S=null;renderHUD();const sv=sGet(SAVE);let got={};try{got
    <h1>태어난김에 <span>대통령까지</span></h1>
    <p>중학교 반장 선거부터 대통령 선거까지!<br>퀴즈를 풀고 진로와 공약을 선택하며 나만의 인생을 만들어 가는 게임이에요.</p>
    <div class="tbtns"><button class="btn" id="nw">새 인생 시작하기</button>${sv?'<button class="btn ghost" id="ld">이어서 하기</button>':''}<button class="btn ghost" id="dx">엔딩 도감 (${Object.keys(got).length}/${Object.keys(END).length})</button></div>
-   <div class="meta">한 번의 인생은 약 30분이에요. 진행 상황은 이 브라우저에 자동 저장됩니다.</div></div><footer id="lastmod">최종 수정 · ${LAST_UPDATED}</footer>`;
+   <div class="meta">한 번의 인생은 약 30분이에요. 진행 상황은 이 브라우저에 자동 저장됩니다.</div></div><footer id="lastmod">버전 · ${GAME_VERSION}</footer>`;
   $('#nw').onclick=createScreen;$('#dx').onclick=dexScreen;
   try{const cv=document.querySelector('#main .ptitle'),c=cv&&cv.getContext?cv.getContext('2d'):null;if(c){c.imageSmoothingEnabled=false;
     SCENES.title(c,22);if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))playScene(cv,'title')}}catch(err){console.warn('기본 픽셀 그림으로 표시합니다.',err)}
