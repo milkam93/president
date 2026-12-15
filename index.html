@@ -306,6 +306,11 @@ body:has(#hud:not(:empty))::before{content:"";position:fixed;inset:0 0 auto;heig
 .fbctx{font-size:12.5px;color:var(--muted);margin:8px 0 0}
 #fbcard a.btn{text-decoration:none;display:inline-block}
 body{padding-bottom:56px}
+.title{padding-top:26px}
+.title .ptitle{width:min(460px,88vw);margin:0 auto 18px;border-radius:10px;box-shadow:0 0 0 3px var(--line),0 12px 28px rgba(20,40,80,.18)}
+.title h1{animation:tbob 3.2s ease-in-out infinite}
+@keyframes tbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.title h1{animation:none}}
 #lastmod{margin:26px 0 8px;text-align:center;font-size:12px;color:var(--muted)}
 
 
@@ -1828,6 +1833,74 @@ let PXRAF=null;
 function playScene(cv,type){if(PXRAF)cancelAnimationFrame(PXRAF);PXRAF=null;const c=cv&&cv.getContext?cv.getContext('2d'):null;if(!c)return;c.imageSmoothingEnabled=false;
   const fn=SCENES[type]||SCENES.walk;let f=0,last=0;const loop=ts=>{if(!cv.isConnected){PXRAF=null;return}if(ts-last>=50){last=ts;c.clearRect(0,0,160,90);try{fn(c,f)}catch(e){}f++}PXRAF=requestAnimationFrame(loop)};PXRAF=requestAnimationFrame(loop)}
 
+/* 시작 화면 픽셀 장면: 학교에서 출발해 투표함을 지나 대통령실에 도착 */
+SCENES.title=function(c,f){
+  const R=Math.round,rc=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(R(x),R(y),w,h)};
+  /* 하늘 */
+  const sky=['#7ab8ff','#8cc4ff','#a0d0ff','#b5dcff','#c9e7ff','#dcf1ff'];
+  for(let i=0;i<6;i++)rc(0,i*11,160,11,sky[i]);
+  /* 해 */
+  rc(14,10,8,8,'#ffe27a');rc(12,12,12,4,'#ffe27a');rc(16,8,4,12,'#ffe27a');
+  if(f%16<8){rc(17,4,2,3,'#ffd24a');rc(17,21,2,3,'#ffd24a');rc(7,13,3,2,'#ffd24a');rc(26,13,3,2,'#ffd24a')}
+  /* 구름 */
+  const cloud=(x,y)=>{x=R(x);rc(x,y+2,15,3,'#fff');rc(x+2,y,8,3,'#fff');rc(x+9,y+1,5,2,'#fff')};
+  cloud((f*.12+20)%200-30,12);cloud((f*.2+90)%200-30,26);cloud((f*.08+150)%200-30,6);
+  /* 먼 산 */
+  for(let x=0;x<160;x++){
+    const h1=R(14+5*Math.sin(x*.045)+3*Math.sin(x*.12+1));rc(x,60-h1,1,h1+6,'#a9d6b8');
+    const h2=R(7+4*Math.sin(x*.07+2)+2*Math.sin(x*.19));rc(x,66-h2,1,h2,'#8cc8a2')}
+  /* 새 */
+  const bx=(f*.6)%190-15,by=18+R(Math.sin(f*.1)*2);
+  if((f>>2)%2){rc(bx,by,2,1,'#3a4a63');rc(bx+3,by,2,1,'#3a4a63');rc(bx+2,by+1,1,1,'#3a4a63')}
+  else{rc(bx,by+1,2,1,'#3a4a63');rc(bx+3,by+1,2,1,'#3a4a63');rc(bx+2,by,1,1,'#3a4a63')}
+  /* 잔디와 길 */
+  rc(0,66,160,12,'#7ccf7a');
+  for(let i=0;i<14;i++)rc((i*23+5)%158,67+(i*7)%9,2,1,'#5fb86a');
+  rc(0,78,160,12,'#ead9ae');rc(0,78,160,1,'#cdb98a');
+  for(let x=0;x<160;x+=16)rc(x+4,84,8,1,'#f7efd5');
+  /* 학교 */
+  rc(4,36,44,4,'#b94a3a');rc(6,40,40,26,'#f0d9a6');rc(2,35,3,2,'#b94a3a');rc(47,35,3,2,'#b94a3a');
+  for(const wy of [44,54])for(const wx of [10,23,36]){rc(wx,wy,6,6,'#8cc4ff');rc(wx+1,wy+1,1,1,'#fff');rc(wx+3,wy,1,6,'#e9f3ff')}
+  rc(22,56,8,10,'#7a4a2b');rc(28,61,1,1,'#ffd24a');
+  rc(23,28,7,7,'#fff');rc(22,29,1,5,'#c9d3e3');rc(30,29,1,5,'#c9d3e3');
+  {const a=f*.06;for(let r=0;r<=3;r++)rc(26.5+Math.cos(a)*r,31.5+Math.sin(a)*r,1,1,'#2a2f3a');rc(26,31,1,1,'#d23b33')}
+  /* 나무 */
+  rc(53,58,3,8,'#7a4a2b');rc(49,49,11,10,'#4caf63');rc(51,46,7,4,'#4caf63');rc(51,50,2,2,'#6fd29a');
+  /* 대통령실(파란 기와) */
+  rc(104,64,50,2,'#cfc7b2');rc(108,48,42,16,'#f3ecd8');
+  for(const px of [110,118,134,146])rc(px,48,2,16,'#e0d6bd');
+  for(const wx of [113,121,137])rc(wx,51,4,5,'#9ec6f5');
+  rc(125,52,8,12,'#3a5a8c');rc(126,53,3,10,'#4b73ad');rc(131,58,1,1,'#ffd24a');
+  rc(100,44,58,3,'#2f5ea8');rc(104,41,50,3,'#3d6fb5');rc(110,38,38,3,'#2f5ea8');rc(116,35,26,3,'#3d6fb5');rc(122,33,14,2,'#2f5ea8');
+  rc(98,43,3,2,'#2f5ea8');rc(157,43,3,2,'#2f5ea8');rc(128,31,2,2,'#ffd24a');
+  /* 태극기 */
+  rc(94,28,1,38,'#8a8f99');rc(93,26,3,2,'#e6b955');
+  const wob=i=>R(Math.sin(f*.25+i*.5)*1.2);
+  for(let i=0;i<14;i++){const dy=wob(i);rc(95+i,28+dy,1,9,'#fff');rc(95+i,37+dy,1,1,'#c9d3e3')}
+  pxTaeguk(c,102,32+wob(7),2);
+  for(const[dx,dy2]of[[1,1],[12,1],[1,6],[12,6]])rc(95+dx,28+dy2+wob(dx),1,2,'#222');
+  /* 투표함 */
+  rc(66,67,13,9,'#3b6fd6');rc(65,65,15,2,'#2f5ea8');rc(70,65,6,1,'#101a33');
+  rc(71,70,3,1,'#ffd24a');rc(72,69,1,3,'#ffd24a');
+  {const t=f%80;if(t<32){const y=40+t*.8;rc(71,y,4,3,'#fff');rc(72,y+1,2,1,'#d23b33')}
+   else if(t<40){rc(70,62,1,1,'#ffe27a');rc(76,60,1,1,'#ffe27a');rc(73,58,1,1,'#fff')}}
+  /* 꽃 */
+  for(let i=0;i<7;i++){const fx=(i*29+14)%150,tw=(f+i*9)%30<15;rc(fx,70+(i*5)%6,1,1,tw?'#ff7aa8':'#ffe27a')}
+  /* 아이들 */
+  const t=f%260,walking=t<180,cel=t-180;
+  const mx=walking?30+t*.51:122,fxp=Math.max(16,mx-14);
+  const jump=walking?0:Math.abs(Math.sin(cel*.25))*4;
+  rc(mx-4,86,8,1,'rgba(0,0,0,.18)');rc(fxp-4,86,8,1,'rgba(0,0,0,.18)');
+  pxPerson(c,fxp,86,{walk:walking,f,long:true,shirt:'#f08bbf',hair:'#4a2e1a',happy:true,arms:walking?'wave':'up',jump:walking?0:jump*.8});
+  pxPerson(c,mx,86,{walk:walking,f,shirt:'#3b6fd6',sash:true,happy:true,arms:walking?'down':'up',jump});
+  rc(140-4,86,8,1,'rgba(0,0,0,.18)');rc(149-4,86,8,1,'rgba(0,0,0,.18)');
+  pxPerson(c,140,86,{shirt:'#e6b955',hair:'#7a5a3a',happy:true,arms:walking?'down':'up',jump:walking?0:Math.abs(Math.sin(cel*.3+1))*3});
+  pxPerson(c,149,86,{shirt:'#2e7d4f',long:true,happy:true,arms:walking?'wave':'up',f,jump:walking?0:Math.abs(Math.sin(cel*.3+2))*3});
+  /* 축하 */
+  if(!walking){pxConfetti(c,f,44);
+    for(let i=0;i<3;i++){const hy=58-((cel*.35+i*9)%26);pxHeart(c,R(mx-8+i*8),R(hy),['#ff5e7a','#f08bbf','#ffb3c7'][i])}}
+};
+
 function flashback(done){const f=$('#flash');let items=S.log.filter(e=>e.imp&&e.t!=='영면');
   if(items.length>18){const n=items.length,keep=[];for(let i=0;i<18;i++)keep.push(items[Math.round(i*(n-1)/17)]);items=keep}
   const frames=[{intro:1},...items,{outro:1}];let i=0,timer=null,stopped=false;
@@ -2035,12 +2108,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#fbm').classList
 
 /* ================= 화면: 타이틀 / 생성 / 도감 ================= */
 function titleScreen(){S=null;renderHUD();const sv=sGet(SAVE);let got={};try{got=JSON.parse(sGet(ENDKEY)||'{}')}catch(e){}
-  $('#main').innerHTML=`<div class="card title ev"><div class="emblem" aria-hidden="true"></div>
+  $('#main').innerHTML=`<div class="card title ev"><canvas class="pxc ptitle" width="160" height="90" aria-hidden="true"></canvas>
    <h1>태어난 김에<span>대통령까지</span></h1>
    <p>중학교 1학년 교실에서 시작되는 한 사람의 일생. 반장 선거부터 대통령 선거까지, 당신의 선택이 인생을 바꾸고 나라를 바꿉니다.</p>
    <div class="tbtns"><button class="btn" id="nw">새 인생 시작하기</button>${sv?'<button class="btn ghost" id="ld">이어서 하기</button>':''}<button class="btn ghost" id="dx">엔딩 도감 (${Object.keys(got).length}/${Object.keys(END).length})</button></div>
    <div class="meta">한 번의 인생은 약 30분이에요. 진행 상황은 이 브라우저에 자동 저장됩니다.</div></div>`;
   $('#nw').onclick=createScreen;$('#dx').onclick=dexScreen;
+  {const cv=document.querySelector('#main .ptitle'),c=cv&&cv.getContext?cv.getContext('2d'):null;if(c){c.imageSmoothingEnabled=false;
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){try{SCENES.title(c,150)}catch(e){}}else playScene(cv,'title')}}
   if(sv)$('#ld').onclick=()=>{try{S=JSON.parse(sv);resumeGame()}catch(e){sDel(SAVE);titleScreen()}}}
 
 function createScreen(){renderHUD();let g='m',t=null;
