@@ -2085,6 +2085,12 @@ function ending(id){const en=END[id];let got={};try{got=JSON.parse(sGet(ENDKEY)|
 
 /* ================= 정치 용어 사전 ================= */
 const GLOSS=[
+ ['선거','보통선거','일정한 선거권 요건을 충족한 국민에게 재산이나 신분 등에 따른 차별 없이 선거권을 보장하는 원칙이에요.'],
+ ['선거','평등선거','모든 유권자의 표를 동등하게 취급하는 원칙이에요. 1인 1표가 대표적인 예예요.'],
+ ['선거','직접선거','유권자가 중간 선거인을 거치지 않고 직접 대표자를 뽑는 원칙이에요.'],
+ ['선거','비밀선거','유권자가 누구에게 투표했는지 다른 사람이 알 수 없도록 보장하는 원칙이에요.'],
+ ['선거','무소속','정당에 소속되지 않은 후보자나 정치인을 말해요.'],
+
  ['선거','선거권','투표할 수 있는 권리예요. 우리나라는 만 18세부터 대통령·국회의원·지방선거에 투표할 수 있어요.'],
  ['선거','피선거권','선거에 후보로 나설 수 있는 권리예요. 대통령은 만 40세 이상, 국회의원과 지방의원, 시·도지사 등은 만 18세 이상이에요.'],
  ['선거','선거의 4대 원칙','보통선거(누구나), 평등선거(1인 1표), 직접선거(본인이 직접), 비밀선거(누구를 찍었는지 비밀)를 말해요. 헌법이 정한 원칙이에요.'],
@@ -2152,8 +2158,30 @@ const GCATS=['전체','선거','국회','정부·사법','지방자치','정당'
 let GCAT='전체';
 function glossHtml(){return`<div class="gls"><input id="gq" placeholder="🔍 궁금한 용어를 찾아보세요 (예: 공천, 국정감사)" autocomplete="off" aria-label="용어 검색">
   <div class="gcats">${GCATS.map(c=>`<button class="gcat ${GCAT===c?'on':''}" data-c="${c}">${c}</button>`).join('')}</div><div class="glist" id="glist"></div></div>`}
-function glossList(){const q=($('#gq')?$('#gq').value:'').trim();const l=GLOSS.filter(([c,t,d])=>(GCAT==='전체'||c===GCAT)&&(!q||t.includes(q)||d.includes(q)));
-  $('#glist').innerHTML=l.length?l.map(([c,t,d])=>`<div class="gitem"><b>${t}</b><span class="gc">${c}</span><p>${d}</p></div>`).join(''):'<p class="fhint">찾는 용어가 없어요.</p>'}
+const GREL=[
+['선거의 4대 원칙','보통선거','평등선거','직접선거','비밀선거','선거권','1인1표','선거의 원칙'],
+['공천','경선','정당','당원','무소속','후보자 추천'],
+['기탁금','선거공영제','정치자금법','후원금','선거비용'],
+['총선','지역구와 비례대표','초선·재선·다선','국회','국회의원'],
+['국정감사','국정조사','국회','상임위원회'],
+['인사청문회','장관','국무총리','국무회의','입각','내각'],
+['삼권분립','국회','대통령','헌법재판소','입법부','행정부','사법부'],
+['지방자치','지방선거','지방의원','시·도지사','교육감','주민투표','조례'],
+['기본권','청원권','국민동의청원','참정권','평등권','자유권','사회권','청구권'],
+['당 대표','전당대회','당직','당원','정당'],
+['여당과 야당','여소야대','협치','여당','야당'],
+['탄핵','헌법재판소','국회'],['탈당과 창당','정당','당원','탈당','창당']
+];
+function gnorm(s){return String(s).normalize('NFKC').toLowerCase().replace(/[^가-힣a-z0-9]/g,'')}
+function glossSearch(q,cat='전체'){
+ const n=gnorm(q), pool=GLOSS.filter(([c])=>cat==='전체'||c===cat);
+ if(!n)return pool.map(e=>({e,score:1}));
+ const groups=GREL.filter(g=>g.some(k=>gnorm(k)===n|| (n.length>=2&&gnorm(k).includes(n))));
+ const related=new Set(groups.flat().map(gnorm));
+ return pool.map(e=>{const t=gnorm(e[1]),d=gnorm(e[2]);return {e,score:t===n?100:t.includes(n)?80:d.includes(n)?60:related.has(t)?30:0}}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+}
+function glossList(){const q=($('#gq')?$('#gq').value:'').trim(),l=glossSearch(q,GCAT);
+ $('#glist').innerHTML=l.length?l.map(({e:[c,t,d],score})=>`<div class="gitem"><b>${t}</b><span class="gc">${c}${q&&score===30?' · 관련 용어':''}</span><p>${d}</p></div>`).join(''):'<p class="fhint">찾는 용어가 없어요. 다른 표현이나 전체 분류로 검색해 보세요.</p>'}
 function bindGloss(){$('#gq').oninput=glossList;document.querySelectorAll('.gcat').forEach(b=>b.onclick=()=>{GCAT=b.dataset.c;document.querySelectorAll('.gcat').forEach(x=>x.classList.toggle('on',x===b));glossList()});glossList()}
 let GLPREV=false;
 function openGloss(){const m=$('#glm');if(m.classList.contains('show'))return;GLPREV=PAUSED;PAUSED=true;m.classList.remove('hide');m.classList.add('show');
@@ -2164,7 +2192,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#glm').classList
 
 /* ================= 의견 보내기 ================= */
 const VERSION='V1.2';
-const GAME_VERSION='V1.4.15';
+const GAME_VERSION='V1.4.16';
 const FEEDBACK_EMAIL='';   // 받을 이메일 주소를 넣으면 ‘메일로 보내기’ 버튼이 생겨요
 const FEEDBACK_FORM='';    // 구글 설문지 등 주소를 넣으면 ‘설문지 열기’ 버튼이 생겨요
 const FEEDBACK_ENDPOINT='https://script.google.com/macros/s/AKfycbw1KmJA9uoX-T3yI9omrEjOrO_JyrUO-Z3XyVZgK1cl4iIN7TOP61wpO1ULG7-hPw/exec';   // ← 구글 Apps Script 웹 앱 주소(https://script.google.com/macros/s/.../exec)를 따옴표 안에 붙여 넣으세요
